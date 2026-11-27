@@ -1,3 +1,4 @@
+from random import shuffle
 from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
@@ -13,7 +14,7 @@ class CityModel(Model):
         seed: Random seed for the model
     """
 
-    def __init__(self, N, seed=42):
+    def __init__(self, N=1, seed=42):
 
         super().__init__(seed=seed)
 
@@ -57,7 +58,19 @@ class CityModel(Model):
                     elif col == "D":
                         agent = Destination(self, cell)
 
+        
+        # Identify cells that do not have an obstacle in them
+        # empty_cells = self.grid.all_cells.select(
+        #    lambda cell: not any(isinstance(obj, Obstacle) for obj in cell.agents)
+        #    )
+
+        # Create all the moving agents
+        for i in range(self.num_agents):
+            Car(self, cell=self.grid[(0,0)], unique_id=f"{1000+i}")
+        
         self.running = True
+        
+        # print(f"FEMDJCLGNVMRNJBIFGNVMNJBHDFNJ !!!!!!!!!! {dir(Car)}")
 
     def step(self):
         """Advance the model by one step."""
