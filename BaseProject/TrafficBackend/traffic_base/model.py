@@ -1,8 +1,22 @@
-from random import shuffle
+
+import json # Lee el JSON que traduce los símbolos del mapa.
+from pathlib import Path # Manipula rutas de archivos de forma compatible con distintos sistemas.
 from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
-from .agent import *
-import json
+
+# Nuestros agentes
+from .agent import Car, Destination, Obstacle, Road, Traffic_Light
+
+
+# Ubica city_files 
+CITY_FILES = Path(__file__).resolve().parents[1] / "city_files"
+# Dirección = desplazamiento (dx, dy) 
+DIRECTION_STEPS = {
+    "Right": (1, 0),
+    "Left": (-1, 0),
+    "Up": (0, 1),
+    "Down": (0, -1),
+}
 
 
 class CityModel(Model):
@@ -12,65 +26,142 @@ class CityModel(Model):
     Args:
         N: Number of agents in the simulation
         seed: Random seed for the model
+        map_path: Absolute path or filename relative to city_files
     """
 
-    def __init__(self, N=1, seed=42):
+    def __init__(self, N=1, seed=42, map_path="2025_base.txt"): #map path por default 2025
 
         super().__init__(seed=seed)
 
-        # Load the map dictionary. The dictionary maps the characters in the map file to the corresponding agent.
-        dataDictionary = json.load(open("city_files/mapDictionary.json"))
+        # Abre el diccionario de símbolos en UTF-8
+        with (CITY_FILES / "mapDictionary.json").open(encoding="utf-8") as dictionary_file:
+            symbols = json.load(dictionary_file) #Contenido convertido a diccionario de python
 
+        self.map_path = CITY_FILES / map_path #nombre o ruta
+        rows = self.map_path.read_text(encoding="utf-8-sig").splitlines() 
+        if not rows or not rows[0] or any(len(row) != len(rows[0]) for row in rows): #error por formato inválido
+            raise ValueError(f"Map {self.map_path.name} must be a nonempty rectangle")
+
+        self.width = len(rows[0])
+        self.height = len(rows)
+        self.grid = OrthogonalMooreGrid(
+            [self.width, self.height], capacity=100, torus=False
+        )
         self.num_agents = N
         self.traffic_lights = []
+        # 'Qué va a guardar'
+        road_directions = {} # dirección de cada calle usando su coordenada como llave.
+        light_positions = set() # coordenadas de los semáforos sin duplicados.
+        destinations = set() # coordenadas de los destinos sin duplicados.
 
-        # Load the map file. The map file is a text file where each character represents an agent.
-        with open("city_files/2025_base.txt") as baseFile:
-            lines = baseFile.readlines()
-            self.width = len(lines[0].strip())
-            self.height = len(lines)
+        #Recorrer el mapa
+        for row_index, row in enumerate(rows):
+            for column, symbol in enumerate(row):
+                coordinate = (column, self.height - row_index - 1)
+                cell = self.grid[coordinate]
+                #Calle
+                if symbol in "v^><":
+                    direction = symbols[symbol] # Traduce la flecha al nombre de su dirección mediante el diccionario JSON.
+                    Road(self, cell, direction) # Crea un agente de calle con esa dirección y lo coloca en la celda.
+                    road_directions[coordinate] = DIRECTION_STEPS[direction] # Registra el desplazamiento de esa calle para construir el grafo.
+                #Semáforo
+                elif symbol in "Ss":
+                    light = Traffic_Light(
+                        self, cell, symbol == "s", int(symbols[symbol]) #Verde para s, simbols[simbol] es el intervalo de cambio
+                    )
+                    self.traffic_lights.append(light)
+                    light_positions.add(coordinate)
+                #Obstáculo
+                elif symbol == "#":
+                    Obstacle(self, cell)
+                #Destino
+                elif symbol == "D":
+                    Destination(self, cell)
+                    destinations.add(coordinate) #Nodo de llegada en el grafo
+                # Bloque de eror si hay carácter no permitido
+                else:
+                    raise ValueError(
+                        f"Unknown map symbol {symbol!r} at row {row_index + 1}, "
+                        f"column {column + 1} in {self.map_path.name}"
+                    )
+        # Construye el grafo una vez que se han leído todas las celdas.
+        self.road_graph = self._build_road_graph(
+            road_directions, light_positions, destinations
+        )
 
-            self.grid = OrthogonalMooreGrid(
-                [self.width, self.height], capacity=100, torus=False
-            )
-
-            # Goes through each character in the map file and creates the corresponding agent.
-            for r, row in enumerate(lines):
-                for c, col in enumerate(row.strip()):
-
-                    cell = self.grid[(c, self.height - r - 1)]
-
-                    if col in ["v", "^", ">", "<"]:
-                        agent = Road(self, cell, dataDictionary[col])
-
-                    elif col in ["S", "s"]:
-                        agent = Traffic_Light(
-                            self,
-                            cell,
-                            False if col == "S" else True,
-                            int(dataDictionary[col]),
-                        )
-                        self.traffic_lights.append(agent)
-
-                    elif col == "#":
-                        agent = Obstacle(self, cell)
-
-                    elif col == "D":
-                        agent = Destination(self, cell)
-
-        
-        # Identify cells that do not have an obstacle in them
-        # empty_cells = self.grid.all_cells.select(
-        #    lambda cell: not any(isinstance(obj, Obstacle) for obj in cell.agents)
-        #    )
-
-        # Create all the moving agents
+        # Error si se pidieron autos y el mapa no tiene calles.
+        if N and not road_directions:
+            raise ValueError(f"Map {self.map_path.name} has no streets for cars")
+        # Keep the original starting cell when it is a street.
+        # Elige (0, 0) cuando es una calle∶ si no, usa la primera calle leída o None si no hay calles.
+        start = (0, 0) if (0, 0) in road_directions else next(iter(road_directions), None)
         for i in range(self.num_agents):
-            Car(self, cell=self.grid[(0,0)], unique_id=f"{1000+i}")
-        
+            # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000.
+            Car(self, cell=self.grid[start], unique_id=f"{1000+i}")
+
         self.running = True
-        
-        # print(f"FEMDJCLGNVMRNJBIFGNVMNJBHDFNJ !!!!!!!!!! {dir(Car)}")
+
+    
+    @staticmethod # Solo declara que el método puede funcionar con sus parámetros sin acceder a self.
+    # Lista de vecinos
+    def _build_road_graph(road_directions, light_positions, destinations):
+        """Return the legal outgoing coordinates for each drivable cell."""
+        # Inicializa cada calle con un conjunto que contiene su única dirección conocida.
+        directions = {position: {heading} for position, heading in road_directions.items()}
+        # Agrega los destinos desde el principio con listas vacías porque ahí terminan las rutas.
+        graph = {coordinate: [] for coordinate in destinations}
+
+        #Semáforos
+        for x, y in sorted(light_positions):
+            headings = set() #Sentidos de tránsito
+            road_sides = set() #Lados en los que se encuentre una calle.
+            for dx, dy in DIRECTION_STEPS.values(): #Para examinar direcciones de las celdas vecinas
+                nx, ny = x + dx, y + dy # Empieza la búsqueda en la celda vecina de la dirección que está examinando.
+                while (nx, ny) in light_positions: # Si encuentra otro semáforo contiguo, sigue buscando en la misma línea.
+                    nx, ny = nx + dx, ny + dy  # Avanza una celda más para intentar encontrar la calle detrás de los semáforos.
+                heading = road_directions.get((nx, ny)) # Consulta si en la posición alcanzada hay una calle con dirección conocida.
+                if heading is None:# Comprueba si se llegó a una celda que carece de calle.
+                    continue
+                road_sides.add((dx, dy)) # Registra el lado en el que sí se encontró una calle.
+                if heading in ((dx, dy), (-dx, -dy)):# Comprueba si la flecha de la calle está alineada con la línea de búsqueda, en cualquiera de sus dos sentidos.
+                    headings.add(heading) # Añade el sentido de esa flecha como dirección posible del semáforo.
+
+
+            # El caso especial se aplica cuando un semáforo queda entre dos calles opuestas.
+            # Usa los sentidos deducidos o, si no hay ninguno, aplica la regla de calles opuestas.
+            directions[(x, y)] = headings or {
+                # En ese caso permite un desplazamiento solo cuando también encontró una calle del lado opuesto.
+                (dx, dy) for dx, dy in road_sides if (-dx, -dy) in road_sides
+            }
+
+        for (x, y), headings in directions.items():  # Recorre las posiciones transitables y los sentidos de avance permitidos en cada una.
+            outgoing = graph[(x, y)] = [] # Crea la lista de salidas de la posición y la guarda en el grafo.
+            for dx, dy in DIRECTION_STEPS.values(): # Revisa las cuatro opciones de movimiento de una celda.
+                neighbor = (x + dx, y + dy) # Calcula la coordenada de la celda vecina.
+                movement = (dx, dy) # Guarda el desplazamiento que se evaluará entre la celda actual y su vecina.
+                # Regla especial cuando la celda vecina es un destino.
+                if neighbor in destinations:
+                    if any(heading != (-dx, -dy) for heading in headings): # Permite entrar si para algún sentido de la celda actual el movimiento no es hacia atrás.
+                        outgoing.append(neighbor)  # Registra el destino como una salida válida de la celda actual.
+                    continue # Pasa al siguiente vecino porque el destino ya se evaluó con su propia regla.
+
+                if any( # Busca al menos una combinación de sentidos para la que el movimiento sea legal.
+                    CityModel._can_follow(heading, next_heading, movement) # Evalúa el movimiento con un sentido de origen y uno de llegada.
+                    for heading in headings # Prueba cada sentido posible de la celda actual.
+                    for next_heading in directions.get(neighbor, ()) # Prueba cada sentido de la vecina y omite celdas sin direcciones registradas.
+                ):
+                    outgoing.append(neighbor) # Agrega la coordenada vecina como una salida permitida.
+        return graph # Devuelve el diccionario de coordenadas y sus listas de salidas.
+
+    @staticmethod # Declara que la regla de movimiento usa solo los parámetros que recibe.
+    # Define la regla que evalúa un avance o giro entre dos celdas.
+    def _can_follow(heading, next_heading, movement):
+        if heading == next_heading: #Comprueba si ambas celdas circulan hacia el mismo lado
+            return movement == heading #Solo acepta moverte hacia adelante
+        # Comprueba si los sentidos forman un ángulo de 90 grados con un producto punto igual a cero.
+        perpendicular = heading[0] * next_heading[0] + heading[1] * next_heading[1] == 0
+        # Permite el giro solo si los sentidos son perpendiculares y el desplazamiento coincide con uno de ellos.
+        return perpendicular and movement in (heading, next_heading)
 
     def step(self):
         """Advance the model by one step."""

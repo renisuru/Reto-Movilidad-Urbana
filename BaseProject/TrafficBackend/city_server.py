@@ -5,18 +5,17 @@
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
-from traffic_base.agent import *
+from traffic_base.agent import Car, Obstacle
 from traffic_base.model import CityModel
 
-# Size of the board:
 number_agents = 10
-width = 28
-height = 28
 cityModel = None
 currentStep = 0
 
 # This application will be used to interact with WebGL
 app = Flask("Traffic example")
+# Lee la variable de entorno CITY_MAP al arrancar y usa 2025_base.txt si no está definida.
+app.config["CITY_MAP"] = os.environ.get("CITY_MAP", "2025_base.txt")
 cors = CORS(app, origins=["http://localhost"])
 
 
@@ -25,27 +24,40 @@ cors = CORS(app, origins=["http://localhost"])
 @app.route("/init", methods=["GET", "POST"])
 @cross_origin()
 def initModel():
-    global currentStep, cityModel, number_agents, width, height
+    global currentStep, cityModel, number_agents
+
+    requested_agents = number_agents
 
     if request.method == "POST":
         try:
-            number_agents = int(request.json.get("NAgents"))
-            width = int(request.json.get("width"))
-            height = int(request.json.get("height"))
-            currentStep = 0
+            # Lee NAgents del JSON e intenta convertirlo a entero
+            requested_agents = int((request.get_json(silent=True) or {}).get("NAgents"))
+            # Detecta si la cantidad de autos es negativa y manda msj de error
+            if requested_agents < 0:
+                raise ValueError("NAgents must be nonnegative")
+        # Otro msj de error si hay problemas al leer algo
+        except (AttributeError, OverflowError, TypeError, ValueError):
+            return jsonify({"message": "NAgents must be a nonnegative integer"}), 400
 
-        except Exception as e:
-            print(e)
-            return jsonify({"message": "Error initializing the model"}), 500
+    # Un try para intentar cargar el mapa antes de reemplazar la simulación que ya está activa
+    try:
+        # Crea un modelo con los autos y el mapa 
+        model = CityModel(requested_agents, map_path=app.config["CITY_MAP"])
+    except (OSError, ValueError) as error: # Captura errores de lectura del archivo o del mapa.
+        app.logger.error("Cannot initialize city map: %s", error) # Causa del problema
+        return jsonify({"message": "Cannot load CITY_MAP. Check the server log."}), 500
 
-    print(f"Model parameters:{number_agents, width, height}")
-
-    # Create the model using the parameters sent by the application
-    cityModel = CityModel(number_agents)
-
-    # Return a message to saying that the model was created successfully
+    cityModel = model #Si todo carga bn, publica nuevo modelo activo
+    number_agents = requested_agents
+    currentStep = 0  # Nueva simulación = Reinicia el contador de pasos
     return jsonify(
-        {"message": f"Parameters recieved, model initiated.\nSize: {width}x{height}"}
+       
+        {  # Abre el diccionario que Flask convertirá a una respuesta JSON.
+            "message": f"Model initialized. Size: {model.width}x{model.height}",
+            "map": model.map_path.name,
+            "width": model.width,
+            "height": model.height,
+        }
     )
 
 
