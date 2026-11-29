@@ -52,7 +52,7 @@ class CityModel(Model):
         # 'Qué va a guardar'
         road_directions = {} # dirección de cada calle usando su coordenada como llave.
         light_positions = set() # coordenadas de los semáforos sin duplicados.
-        destinations = set() # coordenadas de los destinos sin duplicados.
+        self.destinations = set() # coordenadas de los destinos sin duplicados. Agregamos self para que los destinos se guarden en el modelo durante toda la simulacion
 
         #Recorrer el mapa
         for row_index, row in enumerate(rows):
@@ -77,7 +77,7 @@ class CityModel(Model):
                 #Destino
                 elif symbol == "D":
                     Destination(self, cell)
-                    destinations.add(coordinate) #Nodo de llegada en el grafo
+                    self.destinations.add(coordinate) #Nodo de llegada en el grafo
                 # Bloque de eror si hay carácter no permitido
                 else:
                     raise ValueError(
@@ -86,7 +86,7 @@ class CityModel(Model):
                     )
         # Construye el grafo una vez que se han leído todas las celdas.
         self.road_graph = self._build_road_graph(
-            road_directions, light_positions, destinations
+            road_directions, light_positions, self.destinations
         )
 
         # Error si se pidieron autos y el mapa no tiene calles.
@@ -96,8 +96,10 @@ class CityModel(Model):
         # Elige (0, 0) cuando es una calle∶ si no, usa la primera calle leída o None si no hay calles.
         start = (0, 0) if (0, 0) in road_directions else next(iter(road_directions), None)
         for i in range(self.num_agents):
-            # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000.
-            Car(self, cell=self.grid[start], unique_id=f"{1000+i}")
+            # convertimos a lista porque self.destinations es un set y random.choice necesita una lista
+            destination = self.random.choice(list(self.destinations))
+            # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
+            Car(self, cell=self.grid[start], unique_id=f"{1000+i}", destination = destination)
 
         self.running = True
 

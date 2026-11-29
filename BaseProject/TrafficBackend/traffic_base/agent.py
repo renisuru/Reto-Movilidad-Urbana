@@ -1,4 +1,5 @@
 from mesa.discrete_space import CellAgent, FixedAgent
+from .a_star import a_star
 
 class Car(CellAgent):
     """
@@ -6,7 +7,7 @@ class Car(CellAgent):
     Attributes:
         unique_id: Agent's ID
     """
-    def __init__(self, model, cell, unique_id):
+    def __init__(self, model, cell, unique_id, destination):
         """
         Creates a new random agent.
         Args:
@@ -18,6 +19,8 @@ class Car(CellAgent):
         self.cell = cell
         self.unique_id = unique_id
         self.steps_taken = 0
+        self.destination = destination
+        self.path = a_star(self.model.road_graph, self.cell.coordinate, self.destination)
 
     def move(self):
         """
@@ -27,8 +30,18 @@ class Car(CellAgent):
         
         # of all the agents in the car cell, store in roads the ones that are roads
         # self.cell.agents -> list of all the agents in the same cell as the car 
-        roads = [obj for obj in self.cell.agents if isinstance(obj, Road)]
-    
+        # roads = [obj for obj in self.cell.agents if isinstance(obj, Road)]
+
+        # if there's no existing path (already arrived or A* didn't find any) -> dont move
+        if not self.path:
+            return
+
+        next_coord = self.path.pop(0) # pop the next coordinate of the path
+        self.cell = self.model.grid[next_coord] # move the car to that cell
+        self.steps_taken += 1
+
+        # OLD VERSION
+        """
         
         if self.random.random() < 0.5:
             # Checks which grid cells are empty
@@ -39,11 +52,20 @@ class Car(CellAgent):
             if len(next_moves.cells) > 0:
                 self.cell = next_moves.select_random_cell()
                 self.steps_taken+=1
+
+        """
         
     def step(self):
         """
         Determines the new direction it will take, and then moves
+
+        Capa 1
+        Llegar al destino: si la celda es mi destino -> salir de la simulación (quitar el coche y terminar el step)
         """
+        if self.cell.coordinate == self.destination:
+            self.remove()
+            return
+            
         self.move()
 
 class Traffic_Light(FixedAgent):

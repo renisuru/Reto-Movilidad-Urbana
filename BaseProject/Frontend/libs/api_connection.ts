@@ -98,9 +98,17 @@ export async function getAgents(
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
                     }
+                }
 
                     //console.log("OLD: ", current_agent.oldPosArray,
                     //            " NEW: ", current_agent.posArray);
+
+                // Remove the agents that the server stops sending, that reached their destination
+                const activeIds = new Set(result.positions.map((agent) => agent.id));
+                for (let i = agents.length - 1; i >= 0; i--) {
+                    if (!activeIds.has(agents[i].id)) {
+                        agents.splice(i, 1);
+                    }
                 }
             }
         }
