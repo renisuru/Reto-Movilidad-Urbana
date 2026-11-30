@@ -52,6 +52,8 @@ class APIConnectionScene extends Scene {
     private readonly roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
     private readonly destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
     elapsed: number = 0;
+    private updatePending = false;  // Evita pedir otro paso mientras hay una consulta en curso.
+    private interpolateAgents = false;  // Se activa solo cuando se reciben posiciones nuevas.
 
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
@@ -124,11 +126,12 @@ class APIConnectionScene extends Scene {
         }
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube'): void { 
+    
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube', position = object.posArray): void { 
         // Get the WebGL context and program info
 
         // Prepare the vector for translation and scale
-        const v3_tra: Vec3 = object.posArray;
+        const v3_tra: Vec3 = position;  
         const v3_sca: Vec3 = object.scaArray;
 
         // Create the individual transform matrices
@@ -195,17 +198,21 @@ class APIConnectionScene extends Scene {
         this.renderRoads(viewProjectionMatrix);
         this.renderDestinations(viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
-        this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.elapsed += deltaTime;  // Suma los milisegundos transcurridos antes de dibujar este fotograma.
+        this.renderAgents(viewProjectionMatrix);  // Dibuja los autos en el punto correspondiente de su transición.
         this.renderTrafficLights(viewProjectionMatrix);  
 
         // Update the scene after the elapsed duration
-        if (this.elapsed >= this.settings.updateDelay) {
-            this.elapsed = 0;
-            await update(this, 'cube');
-            if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();
-        } else {
-            this.elapsed += deltaTime;
-        }
+        if (!this.updatePending && this.elapsed >= this.settings.updateDelay) {  // Pide otro step cuando terminal el intervalo
+            this.updatePending = true;  // Para no duplicados
+            try {  
+                this.interpolateAgents = (await update(this, 'cube')) === true;  // Deben llegar las posiciones del siguiente paso primero
+                this.elapsed = 0;  // Reinicia el reloj, así el movimiento empieza desde la pos anterior
+                if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();  //Semáforos se actualizan primero
+            } finally {  
+                this.updatePending = false;  
+            } 
+        }  
 
         return 0;
     }
@@ -244,15 +251,22 @@ class APIConnectionScene extends Scene {
 
     }
 
-    renderAgents(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
-        for (const object of agents) {
-                this.prepareObject(object, viewProjectionMatrix);
-        }
-
-    }
+    // Interpolación 
+    renderAgents(viewProjectionMatrix: Mat4): void {  
+        const duration = this.settings.updateDelay;  
+        const progress = this.interpolateAgents && duration > 0 ? Math.min(this.elapsed / duration, 1) : 1;  // Calcula el avance de 0 a 1 y hace un cambio inmediato con duración cero.
+        for (const object of agents) {  //Autos
+            const [x, y, z] = object.posArray;  
+            const [oldX, oldY, oldZ] = object.oldPosArray;  
+            const position = V3.create( 
+                //Calcula el avance de X, Y, y Z
+                oldX + (x - oldX) * progress,
+                oldY + (y - oldY) * progress, 
+                oldZ + (z - oldZ) * progress, 
+            ); 
+            this.prepareObject(object, viewProjectionMatrix, 'cube', position); 
+        }  
+    } 
 
     // Setup UI controls to transform the object
     setupUI() {

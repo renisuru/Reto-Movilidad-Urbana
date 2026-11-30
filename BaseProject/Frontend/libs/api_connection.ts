@@ -111,6 +111,7 @@ export async function getAgents(
                     }
                 }
             }
+            return true;  
         }
 
     } catch (error) {
@@ -209,7 +210,7 @@ export async function update(
         // Check if the response was successful
         if (response.ok) {
             // Retrieve the updated agent positions
-            await getAgents(scene, name);
+            return await getAgents(scene, name);  
             // Log a message indicating that the agents have been updated
             //console.log("Updated agents");
         }
