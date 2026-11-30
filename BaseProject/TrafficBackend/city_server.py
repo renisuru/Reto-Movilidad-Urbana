@@ -133,6 +133,20 @@ def getObstacles():
             return jsonify({"message": "Error with obstacle positions"}), 500
 
 
+# Posición y el color actual de cada semáforo.
+@app.route("/getTrafficLights", methods=["GET"]) 
+@cross_origin()  
+def getTrafficLights(): 
+    model = cityModel 
+    if model is None: 
+        return jsonify({"message": "Initialize the model with /init first."}), 409  
+    positions = []
+    for light in model.traffic_lights:
+        x, z = light.cell.coordinate 
+        positions.append({"id": str(light.unique_id), "x": x, "y": 1, "z": z, "state": light.state})  # Incluye el color, verde si state es true.
+    return jsonify({"positions": positions})  # Devuelve la lista completa 
+
+
 # This route will be used to update the model
 @app.route("/update", methods=["GET"])
 @cross_origin()

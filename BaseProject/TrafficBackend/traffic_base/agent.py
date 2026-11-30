@@ -84,14 +84,8 @@ class Traffic_Light(FixedAgent):
         super().__init__(model)
         self.cell = cell
         self.state = state
+        self.initial_state = state  
         self.timeToChange = timeToChange
-
-    def step(self):
-        """ 
-        To change the state (green or red) of the traffic light in case you consider the time to change of each traffic light.
-        """
-        if self.model.steps % self.timeToChange == 0:
-            self.state = not self.state
 
 class Destination(FixedAgent):
     """

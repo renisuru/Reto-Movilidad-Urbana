@@ -6,6 +6,7 @@ from mesa.discrete_space import OrthogonalMooreGrid
 
 # Nuestros agentes
 from .agent import Car, Destination, Obstacle, Road, Traffic_Light
+from .traffic_signals import apply_signal_phase, build_signal_groups  # Detecta cruces y actualiza las luces
 
 
 # Ubica city_files 
@@ -85,9 +86,12 @@ class CityModel(Model):
                         f"column {column + 1} in {self.map_path.name}"
                     )
         # Construye el grafo una vez que se han leído todas las celdas.
-        self.road_graph = self._build_road_graph(
-            road_directions, light_positions, self.destinations
-        )
+        directions = self._get_lane_directions(road_directions, light_positions)  # Sentidos de las calles y los semáforos.
+        self.road_graph = self._build_road_graph(directions, self.destinations)  # Conecta los sentidos con el grafo
+        lights = {light.cell.coordinate: light for light in self.traffic_lights}  # Coordenadas del semáforo
+        self.signal_groups = build_signal_groups(lights, directions)  # Agrupa los semáforos 
+        for group in self.signal_groups: 
+            apply_signal_phase(group, 0)  # Aplic luz a los semáforos, compatible en todo el mapa
 
         # Error si se pidieron autos y el mapa no tiene calles.
         if N and not road_directions:
@@ -104,14 +108,11 @@ class CityModel(Model):
         self.running = True
 
     
-    @staticmethod # Solo declara que el método puede funcionar con sus parámetros sin acceder a self.
-    # Lista de vecinos
-    def _build_road_graph(road_directions, light_positions, destinations):
-        """Return the legal outgoing coordinates for each drivable cell."""
+    # Propósito: compartir los sentidos del mapa entre el grafo vial y la detección de cruces.
+    @staticmethod  
+    def _get_lane_directions(road_directions, light_positions): 
         # Inicializa cada calle con un conjunto que contiene su única dirección conocida.
         directions = {position: {heading} for position, heading in road_directions.items()}
-        # Agrega los destinos desde el principio con listas vacías porque ahí terminan las rutas.
-        graph = {coordinate: [] for coordinate in destinations}
 
         #Semáforos
         for x, y in sorted(light_positions):
@@ -135,7 +136,11 @@ class CityModel(Model):
                 # En ese caso permite un desplazamiento solo cuando también encontró una calle del lado opuesto.
                 (dx, dy) for dx, dy in road_sides if (-dx, -dy) in road_sides
             }
+        return directions  
 
+    @staticmethod 
+    def _build_road_graph(directions, destinations):  
+        graph = {coordinate: [] for coordinate in destinations} 
         for (x, y), headings in directions.items():  # Recorre las posiciones transitables y los sentidos de avance permitidos en cada una.
             outgoing = graph[(x, y)] = [] # Crea la lista de salidas de la posición y la guarda en el grafo.
             for dx, dy in DIRECTION_STEPS.values(): # Revisa las cuatro opciones de movimiento de una celda.
@@ -155,7 +160,6 @@ class CityModel(Model):
                     outgoing.append(neighbor) # Agrega la coordenada vecina como una salida permitida.
         return graph # Devuelve el diccionario de coordenadas y sus listas de salidas.
 
-    @staticmethod # Declara que la regla de movimiento usa solo los parámetros que recibe.
     # Define la regla que evalúa un avance o giro entre dos celdas.
     def _can_follow(heading, next_heading, movement):
         if heading == next_heading: #Comprueba si ambas celdas circulan hacia el mismo lado
@@ -167,4 +171,6 @@ class CityModel(Model):
 
     def step(self):
         """Advance the model by one step."""
+        for group in self.signal_groups: 
+            apply_signal_phase(group, self.steps) #Las luces se deben actualizar antes de mover a los autos
         self.agents.shuffle_do("step")

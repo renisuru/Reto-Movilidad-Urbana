@@ -152,6 +152,22 @@ export async function getObstacles(
     }
 }
 
+export type TrafficLightPosition = { x: number; y: number; z: number; state: boolean };  // Luz: dónde y de qué color
+
+//Lee los colores actuales desde Flask
+export async function getTrafficLights(): Promise<TrafficLightPosition[] | undefined> {  
+    try {  
+        const response = await fetch(agent_server_uri + "getTrafficLights");  
+        if (response.status === 404) return [];  
+        if (!response.ok) throw new Error(`getTrafficLights: HTTP ${response.status}`);  
+        const result: { positions: TrafficLightPosition[] } = await response.json();  
+        return result.positions;  // Posiciones y colores
+    } catch (error) { 
+        console.error("No se pudieron consultar los semáforos:", error); 
+        return undefined; 
+    }  
+} 
+
 /*
  * Updates the agent positions by sending a request to the agent server.
  */

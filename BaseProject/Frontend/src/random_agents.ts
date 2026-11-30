@@ -25,7 +25,7 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
-         update, getAgents, getObstacles } from '../libs/api_connection.js';
+         update, getAgents, getObstacles, getTrafficLights, type TrafficLightPosition } from '../libs/api_connection.js'; 
 
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
@@ -47,6 +47,7 @@ class APIConnectionScene extends Scene {
     // Duration of the animation in milliseconds
     camera: Camera3D;
     object: Object3DProgram;
+    private trafficLights?: TrafficLightPosition[];  
     elapsed: number = 0;
 
     constructor(gl: WebGL2RenderingContext) {
@@ -69,9 +70,26 @@ class APIConnectionScene extends Scene {
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
+        this.addTrafficLightMarker('signal-red', [1, 0.12, 0.10, 1]);  // cubo rojo.
+        this.addTrafficLightMarker('signal-green', [0.15, 1, 0.36, 1]);  // cubo verde.
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
+    // Cubo reutilizable
+    private addTrafficLightMarker(name: string, color: [number, number, number, number]): void {  // RGBA.
+        const geometry = cubeFaceColors(0.5);  
+        const colors = geometry.a_color as { data: number[] };  // Color de cada vértice.
+        colors.data = colors.data.map((_, index) => color[index % 4]);  
+        const marker = this.addObject(name, 'color', geometry, color); 
+        marker.transforms.s = { x: 0.42, y: 0.52, z: 0.42 }; //Hace el cubo pequeñito
+    } 
+
+    // Actualiza los colores
+    async refreshTrafficLights(): Promise<void> {  
+        const positions = await getTrafficLights();  // Lee paso actual.
+        if (positions !== undefined) this.trafficLights = positions;  
+    } 
+
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube'): void { 
         // Get the WebGL context and program info
 
         // Prepare the vector for translation and scale
@@ -110,7 +128,7 @@ class APIConnectionScene extends Scene {
             u_shininess: object.shininess,
         }
 
-        this.drawObject('cube', uniforms);
+        this.drawObject(geometryName, uniforms); 
     }
 
     // Function to do the actual display of the scene
@@ -141,17 +159,29 @@ class APIConnectionScene extends Scene {
 
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.renderTrafficLights(viewProjectionMatrix);  
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
             this.elapsed = 0;
             await update(this, 'cube');
+            if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();
         } else {
             this.elapsed += deltaTime;
         }
 
         return 0;
     }
+
+    // Semáforo rojo o verde
+    private renderTrafficLights(viewProjectionMatrix: Mat4): void { 
+        for (const light of this.trafficLights ?? []) {  
+            const name = light.state ? 'signal-green' : 'signal-red';  // Elige el color 
+            const marker = this.getObject(name); //objeto reutilizable
+            marker.setPosition(light.x, light.y + 0.7, light.z);  
+            this.prepareObject(marker, viewProjectionMatrix, name);  
+        } 
+    }  
 
     renderObstacles(
         viewProjectionMatrix: Mat4,
@@ -205,6 +235,7 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     await getAgents(scene, 'cube');
     await getObstacles(scene, 'cube');
+    await scene.refreshTrafficLights();  
 
     scene.setupUI();
     scene.draw(0);
