@@ -2,8 +2,10 @@
 # Python flask server to interact with webGL.
 # Octavio Navarro. 2024
 
+import csv  # Para escribir las métricas en formato CSV.
+import io  # Permite crear el CSV en memoria al descargarlo.
 import os
-from flask import Flask, request, jsonify
+from flask import Flask, Response, request, jsonify  # Response permite devolver un archivo CSV.
 from flask_cors import CORS, cross_origin
 from traffic_base.agent import Car, Destination, Obstacle, Road, Traffic_Light
 from traffic_base.model import CityModel
@@ -173,6 +175,25 @@ def getTrafficLights():
     return _get_map_positions(Traffic_Light)
 
 
+# Métricas en csv
+@app.route("/getMetricsCsv", methods=["GET"])  
+@cross_origin() 
+def getMetricsCsv():  
+    model = cityModel 
+    if model is None: 
+        return jsonify({"message": "Initialize the model with /init first."}), 409 
+    output = io.StringIO(newline="")  # Abre un archivo de texto en memoria.
+    fields = ("step", "arrived_cars", "average_trip_steps", "stopped_cars")  
+    writer = csv.DictWriter(output, fieldnames=fields)  # Diccionario = fila del csv
+    writer.writeheader()  
+    writer.writerows(model.metrics)  
+    return Response(  
+        output.getvalue(),  
+        mimetype="text/csv", 
+        headers={"Content-Disposition": "attachment; filename=traffic_metrics.csv"},  # Sugiere un nombre para guardar el archivo.
+    )  
+
+
 # This route will be used to update the model
 @app.route("/update", methods=["GET"])
 @cross_origin()
@@ -187,6 +208,7 @@ def updateModel():
                 {
                     "message": f"Model updated to step {currentStep}.",
                     "currentStep": currentStep,
+                    "metrics": cityModel.metrics[-1],  # Envía al panel la misma fila que se guarda para el CSV.
                 }
             )
         except Exception as e:

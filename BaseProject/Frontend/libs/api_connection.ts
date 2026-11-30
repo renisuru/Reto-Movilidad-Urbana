@@ -14,6 +14,15 @@ import { Scene } from '../libs/scene_multi_shader.js';
 
 // Define the agent server URI
 const agent_server_uri = "http://localhost:8585/";
+export const metricsCsvUrl = agent_server_uri + "getMetricsCsv";  // Reutiliza la dirección del backend para el enlace de descarga.
+
+// Datos que el backend de tráfico incluye junto con cada paso.
+export type TrafficMetrics = {
+    step: number;  // Paso de la simulación.
+    arrived_cars: number;  // Llegadas acumuladas.
+    average_trip_steps: number | null;  // Promedio de los viajes completados, si los hay.
+    stopped_cars: number;  // Autos que se quedaron en su celda durante este paso.
+};
 
 // Initialize arrays to store agents and obstacles
 export const agents: Object3DProgram[] = [];
@@ -29,10 +38,10 @@ const initData = {
 
 /* FUNCTIONS FOR THE INTERACTION WITH THE MESA SERVER */
 
-/*
- * Initializes the agents model by sending a POST request to the agent server.
- */
-export async function initAgentsModel() {
+export type MapSize = { width: number; height: number };  
+
+
+export async function initAgentsModel(): Promise<MapSize> {  
     try {
         // Send a POST request to the agent server to initialize the model
         let response = await fetch(agent_server_uri + "init", {
@@ -46,12 +55,17 @@ export async function initAgentsModel() {
             // Parse the response as JSON and log the message
             let result = await response.json();
             console.log(result.message);
+            const { width, height } = result;  
+            if (Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0) {  // Acepta únicamente dimensiones válidas.
+                return { width, height };  
+            }  
         }
 
     } catch (error) {
         // Log any errors that occur during the request
         console.log(error);
     }
+    return { width: initData.width, height: initData.height }; 
 }
 
 /*
@@ -202,6 +216,7 @@ export function getDestinations(): Promise<{ x: number; z: number }[]> {  // Dev
 export async function update(
     scene: Scene,
     name: string,
+    onMetrics?: (metrics: TrafficMetrics) => void,  // Permite actualizar el panel cuando el servidor envía métricas.
 ) {
     try {
         // Send a request to the agent server to update the agent positions
@@ -209,6 +224,10 @@ export async function update(
 
         // Check if the response was successful
         if (response.ok) {
+            if (onMetrics) {  // Lee los datos solo cuando la escena tiene un panel que actualizar.
+                const result: { metrics?: TrafficMetrics } = await response.json();  // Obtiene las métricas en la misma respuesta de /update.
+                if (result.metrics) onMetrics(result.metrics);  // La demo básica puede omitir este campo.
+            }  // Termina la actualización del panel.
             // Retrieve the updated agent positions
             return await getAgents(scene, name);  
             // Log a message indicating that the agents have been updated
