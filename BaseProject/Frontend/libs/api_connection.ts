@@ -155,19 +155,46 @@ export async function getObstacles(
 export type TrafficLightPosition = { x: number; y: number; z: number; state: boolean };  // Luz: dónde y de qué color
 
 //Lee los colores actuales desde Flask
-export async function getTrafficLights(): Promise<TrafficLightPosition[] | undefined> {  
-    try {  
-        const response = await fetch(agent_server_uri + "getTrafficLights");  
-        if (response.status === 404) return [];  
-        if (!response.ok) throw new Error(`getTrafficLights: HTTP ${response.status}`);  
-        const result: { positions: TrafficLightPosition[] } = await response.json();  
+export async function getTrafficLights(): Promise<TrafficLightPosition[] | undefined> {
+    try {
+        const response = await fetch(agent_server_uri + "getTrafficLights");
+        if (response.status === 404) return [];
+        if (!response.ok) throw new Error(`getTrafficLights: HTTP ${response.status}`);
+        const result: { positions: TrafficLightPosition[] } = await response.json();
         return result.positions;  // Posiciones y colores
-    } catch (error) { 
-        console.error("No se pudieron consultar los semáforos:", error); 
-        return undefined; 
-    }  
-} 
+    } catch (error) {
+        console.error("No se pudieron consultar los semáforos:", error);
+        return undefined;
+    }
+}
 
+// Obtener las coordenadas de las calles y los destinos
+async function getMapPositions(endpoint: "getRoads" | "getDestinations"): Promise<{ x: number; z: number }[]> {
+    try {
+        const response = await fetch(agent_server_uri + endpoint);
+        if (response.status === 404) {
+            return [];  //Piso vacío si la consulta falla
+        }
+        if (!response.ok) {
+            throw new Error(`${endpoint}: HTTP ${response.status}`);
+        }
+        const result = await response.json();
+        return result.positions;  // Entrega las coordenadas
+    } catch (error) {
+        console.error(`No se pudo consultar ${endpoint}:`, error);
+        return []; //Piso vacío si la consulta falla
+    }
+}
+
+// Obtener las calles que forman el piso de la ciudad.
+export function getRoads(): Promise<{ x: number; z: number }[]> {  // Conserva la consulta que usa el piso.
+    return getMapPositions("getRoads");  // Selecciona la ruta de calles.
+}
+
+// Obtener los destinos
+export function getDestinations(): Promise<{ x: number; z: number }[]> {  // Devuelve las coordenadas de cada celda D.
+    return getMapPositions("getDestinations");  // Selecciona la ruta de destinos.
+}
 /*
  * Updates the agent positions by sending a request to the agent server.
  */

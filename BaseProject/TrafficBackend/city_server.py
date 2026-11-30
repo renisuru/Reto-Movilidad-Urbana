@@ -5,7 +5,7 @@
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
-from traffic_base.agent import Car, Obstacle
+from traffic_base.agent import Car, Destination, Obstacle, Road, Traffic_Light
 from traffic_base.model import CityModel
 
 number_agents = 10
@@ -133,18 +133,44 @@ def getObstacles():
             return jsonify({"message": "Error with obstacle positions"}), 500
 
 
-# Posición y el color actual de cada semáforo.
-@app.route("/getTrafficLights", methods=["GET"]) 
-@cross_origin()  
-def getTrafficLights(): 
-    model = cityModel 
-    if model is None: 
-        return jsonify({"message": "Initialize the model with /init first."}), 409  
-    positions = []
-    for light in model.traffic_lights:
-        x, z = light.cell.coordinate 
-        positions.append({"id": str(light.unique_id), "x": x, "y": 1, "z": z, "state": light.state})  # Incluye el color, verde si state es true.
-    return jsonify({"positions": positions})  # Devuelve la lista completa 
+# Propósito: reunir las posiciones del tipo de agente solicitado y devolverlas en JSON.
+def _get_map_positions(agent_type):  # Recibe la clase de agente que debe buscar.
+    model = cityModel
+    if model is None:
+        return jsonify({"message": "Initialize the model with /init first."}), 409
+
+    positions = []  #Lista donde se guardarán los resultados.
+    for cell in model.grid:
+        x, z = cell.coordinate  # Usa la segunda coordenada de Mesa como Z en WebGL.
+        for agent in cell.agents:  # Agentes presentes en la celda.
+            if isinstance(agent, agent_type):  # Selecciona solo los agentes de la clase solicitada.
+                position = {"id": str(agent.unique_id), "x": x, "y": 1, "z": z}  # Guarda el ID como texto y fija la altura Y en 1.
+                if isinstance(agent, Traffic_Light):  # Si el agente es semáforo
+                    position["state"] = agent.state  # True es verde y False es rojo.
+                positions.append(position)
+
+    return jsonify({"positions": positions})  # Envía la lista completa después de recorrer el mapa.
+
+
+# Posiciones de las calles
+@app.route("/getRoads", methods=["GET"])
+@cross_origin()
+def getRoads():
+    return _get_map_positions(Road)
+
+
+# Posiciones de los destinos
+@app.route("/getDestinations", methods=["GET"])
+@cross_origin()
+def getDestinations():
+    return _get_map_positions(Destination)
+
+
+# Posiciones y los colores actuales de los semáforos.
+@app.route("/getTrafficLights", methods=["GET"])
+@cross_origin()
+def getTrafficLights():
+    return _get_map_positions(Traffic_Light)
 
 
 # This route will be used to update the model

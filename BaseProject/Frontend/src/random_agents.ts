@@ -25,7 +25,8 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
-         update, getAgents, getObstacles, getTrafficLights, type TrafficLightPosition } from '../libs/api_connection.js'; 
+         update, getAgents, getObstacles, getRoads, getDestinations,
+         getTrafficLights, type TrafficLightPosition } from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
@@ -47,7 +48,9 @@ class APIConnectionScene extends Scene {
     // Duration of the animation in milliseconds
     camera: Camera3D;
     object: Object3DProgram;
-    private trafficLights?: TrafficLightPosition[];  
+    private trafficLights?: TrafficLightPosition[];
+    private readonly roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
+    private readonly destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
     elapsed: number = 0;
 
     constructor(gl: WebGL2RenderingContext) {
@@ -76,18 +79,50 @@ class APIConnectionScene extends Scene {
 
     // Cubo reutilizable
     private addTrafficLightMarker(name: string, color: [number, number, number, number]): void {  // RGBA.
-        const geometry = cubeFaceColors(0.5);  
+        const geometry = cubeFaceColors(0.5);
         const colors = geometry.a_color as { data: number[] };  // Color de cada vértice.
-        colors.data = colors.data.map((_, index) => color[index % 4]);  
-        const marker = this.addObject(name, 'color', geometry, color); 
+        colors.data = colors.data.map((_, index) => color[index % 4]);
+        const marker = this.addObject(name, 'color', geometry, color);
         marker.transforms.s = { x: 0.42, y: 0.52, z: 0.42 }; //Hace el cubo pequeñito
-    } 
+    }
 
     // Actualiza los colores
-    async refreshTrafficLights(): Promise<void> {  
+    async refreshTrafficLights(): Promise<void> {
         const positions = await getTrafficLights();  // Lee paso actual.
-        if (positions !== undefined) this.trafficLights = positions;  
-    } 
+        if (positions !== undefined) this.trafficLights = positions;
+    }
+
+    // Función para convertir las coordenadas de las calles en piezas del piso.
+    async loadRoads(): Promise<void> {  // Carga el piso antes de que empiece la animación.
+        const positions = await getRoads();
+        const geometry = cubeFaceColors(0.5);
+        const colors = geometry.a_color as { data: number[] };  //Colores que el shader lee por vértice.
+        const asphalt: [number, number, number, number] = [0.24, 0.26, 0.29, 1];  // Gris: rojo, verde, azul y opacidad.
+        colors.data = colors.data.map((_, index) => asphalt[index % 4]);  // Aplica el mismo gris a todos los vértices.
+        const template = this.addObject('road', 'color', geometry, asphalt);  // Modelo base
+        template.transforms.s.y = 0.1;  // Grosor del cubo de 0.1
+        for (const { x, z } of positions) {  // Usa X y Z para localizar cada calle en el tablero.
+            const road = this.duplicateObject(`road-${x}-${z}`, 'road');  // Crea una pieza con nombre propio y geometría compartida.
+            road.setPosition(x, 0.45, z);  // Cara superior en Y = 0.5
+            this.roads.push(road);  // Guarda la pieza
+        }
+    }
+
+    // Marcadores amarillos en celdas D (destinos)
+    async loadDestinations(): Promise<void> {
+        const positions = await getDestinations();
+        const geometry = cubeFaceColors(0.5);
+        const colors = geometry.a_color as { data: number[] };  // Shader
+        const yellow: [number, number, number, number] = [1, 0.78, 0.15, 1];// Amarillo: rojo, verde, azul y opacidad.
+        colors.data = colors.data.map((_, index) => yellow[index % 4]);
+        const template = this.addObject('destination', 'color', geometry, yellow);
+        template.transforms.s = { x: 0.6, y: 0.16, z: 0.6 };
+        for (const { x, z } of positions) {
+            const marker = this.duplicateObject(`destination-${x}-${z}`, 'destination');  // Crea una copia con un nombre único por celda.
+            marker.setPosition(x, 0.58, z);  //Base a la misma altura que la superficie del piso.
+            this.destinations.push(marker);
+        }
+    }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube'): void { 
         // Get the WebGL context and program info
@@ -157,6 +192,8 @@ class APIConnectionScene extends Scene {
         this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
+        this.renderRoads(viewProjectionMatrix);
+        this.renderDestinations(viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderTrafficLights(viewProjectionMatrix);  
@@ -174,14 +211,28 @@ class APIConnectionScene extends Scene {
     }
 
     // Semáforo rojo o verde
-    private renderTrafficLights(viewProjectionMatrix: Mat4): void { 
-        for (const light of this.trafficLights ?? []) {  
-            const name = light.state ? 'signal-green' : 'signal-red';  // Elige el color 
+    private renderTrafficLights(viewProjectionMatrix: Mat4): void {
+        for (const light of this.trafficLights ?? []) {
+            const name = light.state ? 'signal-green' : 'signal-red';  // Elige el color
             const marker = this.getObject(name); //objeto reutilizable
-            marker.setPosition(light.x, light.y + 0.7, light.z);  
-            this.prepareObject(marker, viewProjectionMatrix, name);  
-        } 
-    }  
+            marker.setPosition(light.x, light.y + 0.7, light.z);
+            this.prepareObject(marker, viewProjectionMatrix, name);
+        }
+    }
+
+    // Para dibujar las calles ya cargadas sin volver a consultar la API.
+    private renderRoads(viewProjectionMatrix: Mat4): void {
+        for (const road of this.roads) {
+            this.prepareObject(road, viewProjectionMatrix, 'road');  // Aplica la posición de esta pieza y dibuja la geometría.
+        }
+    }
+
+    // Dibujar los D (destinos)
+    private renderDestinations(viewProjectionMatrix: Mat4): void {
+        for (const marker of this.destinations) {
+            this.prepareObject(marker, viewProjectionMatrix, 'destination');
+        }
+    }
 
     renderObstacles(
         viewProjectionMatrix: Mat4,
@@ -231,6 +282,8 @@ async function main(): Promise<number> {
 
     // Initialize the agents model
     await initAgentsModel();
+    await scene.loadRoads();
+    await scene.loadDestinations();
 
     // Get the agents and obstacles
     await getAgents(scene, 'cube');
