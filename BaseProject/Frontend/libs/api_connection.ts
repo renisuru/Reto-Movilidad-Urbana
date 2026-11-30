@@ -152,6 +152,34 @@ export async function getObstacles(
     }
 }
 
+// Obtener las coordenadas de las calles y los destinos
+async function getMapPositions(endpoint: "getRoads" | "getDestinations"): Promise<{ x: number; z: number }[]> {  
+    try {  
+        const response = await fetch(agent_server_uri + endpoint);  
+        if (response.status === 404) { 
+            return [];  //Piso vacío si la consulta falla
+        } 
+        if (!response.ok) {  
+            throw new Error(`${endpoint}: HTTP ${response.status}`);  
+        }  
+        const result = await response.json();  
+        return result.positions;  // Entrega las coordenadas 
+    } catch (error) {  
+        console.error(`No se pudo consultar ${endpoint}:`, error); 
+        return []; //Piso vacío si la consulta falla
+    } 
+} 
+
+// Obtener las calles que forman el piso de la ciudad.
+export function getRoads(): Promise<{ x: number; z: number }[]> {  // Conserva la consulta que usa el piso.
+    return getMapPositions("getRoads");  // Selecciona la ruta de calles.
+}  
+
+// Obtener los destinos
+export function getDestinations(): Promise<{ x: number; z: number }[]> {  // Devuelve las coordenadas de cada celda D.
+    return getMapPositions("getDestinations");  // Selecciona la ruta de destinos.
+}
+
 /*
  * Updates the agent positions by sending a request to the agent server.
  */
