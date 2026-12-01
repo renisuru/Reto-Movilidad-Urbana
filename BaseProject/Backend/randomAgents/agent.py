@@ -7,7 +7,7 @@ class RandomAgent(CellAgent):
         unique_id: Agent's ID
     """
     def __init__(self, model, cell, unique_id):
-        """
+w        """
         Creates a new random agent.
         Args:
             model: Model reference for the agent

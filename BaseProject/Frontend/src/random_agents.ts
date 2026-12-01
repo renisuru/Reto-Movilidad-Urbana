@@ -22,6 +22,10 @@ import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
 import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
+import { ObjLoader } from '../libs/obj_loader.ts'; 
+//LÍNEAS PRUEBA
+import carObj from '../assets/models/traffic-car.obj?raw';  // Geometría como texto.
+import carMtl from '../assets/models/traffic-car.mtl?raw';  // Clores del carro como texto.
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
@@ -32,6 +36,8 @@ import { agents, obstacles, initAgentsModel,
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
 import fsColorGLSL from '../assets/shaders/fs_color.glsl?raw';
+
+const carGeometryName = 'traffic-car';  //LÍNEA PRUEBA
 
 const metricNumber = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });  // Duración promedio,1 decimal
 
@@ -86,9 +92,18 @@ class APIConnectionScene extends Scene {
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
+        this.loadCarModel();  // LÍNEA PRUEBA,Prepara el modelo 
         this.addTrafficLightMarker('signal-red', [1, 0.12, 0.10, 1]);  // cubo rojo.
         this.addTrafficLightMarker('signal-green', [0.15, 1, 0.36, 1]);  // cubo verde.
     }
+
+    // FUNCIÓN PRUEBA QUE CARGA EL AUTO PRUEBA
+    loadCarModel(): void {  
+        const loader = new ObjLoader();  
+        loader.loadMtl(carMtl);  
+        const geometry = loader.loadObj(carObj);  
+        this.addObject(carGeometryName, 'color', geometry, [1, 1, 1, 1]);  
+    } 
 
     // Propósito: encuadrar el tablero con las dimensiones actuales del lienzo.
     private frameCamera(): void {  // Se usa al iniciar y cuando cambia el tamaño de la ventana.
@@ -228,7 +243,8 @@ class APIConnectionScene extends Scene {
         if (!this.updatePending && this.elapsed >= this.settings.updateDelay) {  // Pide otro step cuando terminal el intervalo
             this.updatePending = true;  // Para no duplicados
             try {  
-                this.interpolateAgents = (await update(this, 'cube', showTrafficMetrics)) === true;  // Actualiza el panel y espera las posiciones antes de interpolar.
+                //this.interpolateAgents = (await update(this, 'cube', showTrafficMetrics)) === true;  // Actualiza el panel y espera las posiciones antes de interpolar.
+                this.interpolateAgents = (await update(this, carGeometryName, showTrafficMetrics)) === true;  // LÍNEA PRUEBA, en luagr de usar un cubo usas ya el modelo del carro
                 this.elapsed = 0;  // Reinicia el reloj, así el movimiento empieza desde la pos anterior
                 if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();  //Semáforos se actualizan primero
             } finally {  
@@ -286,7 +302,8 @@ class APIConnectionScene extends Scene {
                 oldY + (y - oldY) * progress, 
                 oldZ + (z - oldZ) * progress, 
             ); 
-            this.prepareObject(object, viewProjectionMatrix, 'cube', position); 
+            //this.prepareObject(object, viewProjectionMatrix, 'cube', position); 
+            this.prepareObject(object, viewProjectionMatrix, carGeometryName, position);  // carGeometryName PARÁMETRO PRUEBA
         }  
     } 
 
@@ -322,7 +339,8 @@ async function main(): Promise<number> {
     await scene.loadDestinations();
 
     // Get the agents and obstacles
-    await getAgents(scene, 'cube');
+    //await getAgents(scene, 'cube');
+    await getAgents(scene, carGeometryName);  // CarGeometryName LÍNEA PRUEBA
     await getObstacles(scene, 'cube');
     await scene.refreshTrafficLights();  
 

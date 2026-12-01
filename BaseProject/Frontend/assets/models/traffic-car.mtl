@@ -1,0 +1,43 @@
+# Original voxel traffic car. Flat diffuse colors for ObjLoader.
+newmtl chassis
+Kd 0.23 0.25 0.31
+
+newmtl body_side
+Kd 0.87 0.25 0.13
+
+newmtl body_top
+Kd 1.00 0.40 0.21
+
+newmtl body_shade
+Kd 0.68 0.15 0.11
+
+newmtl glass_side
+Kd 0.23 0.53 0.67
+
+newmtl glass_front
+Kd 0.39 0.72 0.82
+
+newmtl glass_shade
+Kd 0.17 0.39 0.52
+
+newmtl roof
+Kd 1.00 0.79 0.45
+
+newmtl roof_side
+Kd 0.87 0.53 0.27
+
+newmtl rubber
+Kd 0.12 0.14 0.18
+
+newmtl hub
+Kd 0.52 0.61 0.65
+
+newmtl bumper
+Kd 0.87 0.87 0.77
+
+newmtl headlight
+Kd 1.00 0.91 0.50
+
+newmtl taillight
+Kd 1.00 0.23 0.29
+
