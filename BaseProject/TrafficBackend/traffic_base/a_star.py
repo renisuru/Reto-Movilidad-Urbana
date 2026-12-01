@@ -13,7 +13,9 @@ def heuristic(a, b):  # Recibe la posición actual y el destino.
 
 def a_star(road_graph, start, goal, penalty=None ):
 
-    if penalty is None:
+    if penalty is None: # if someone called a_star function but didn't send penalty -> none
+        # penalty gets changed for an empty dictionary so everythime the function runs without it, it's worth 0 for all cells
+        # this helps our a_Star to behave exactly as normal when penalty is not neede
         penalty = {}
 
     # frontier -> cells discovered but not yet expanded, ordered by f, min f
@@ -46,7 +48,7 @@ def a_star(road_graph, start, goal, penalty=None ):
 
         # if it wasn't the goal, explore the neighbor cells
         for neighbor in road_graph[current]:
-            new_g = g + 1 + penalty.get(neighbor, 0)
+            new_g = g + 1 + penalty.get(neighbor, 0) # we add the penalty if the car sees a car on that cell or 0 if it didnt
 
             # only continue if it is a better way to get to this cell
             # compare the new cost with the best one we had for it
