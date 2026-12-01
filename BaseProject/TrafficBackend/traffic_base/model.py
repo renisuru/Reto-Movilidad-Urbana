@@ -7,7 +7,7 @@ from mesa.discrete_space import OrthogonalMooreGrid
 # Nuestros agentes
 from .agent import Car, Destination, Obstacle, Road, Traffic_Light
 from .traffic_signals import apply_signal_phase, build_signal_groups  # Detecta cruces y actualiza las luces
-
+from .a_star import a_star
 
 # Ubica city_files 
 CITY_FILES = Path(__file__).resolve().parents[1] / "city_files"
@@ -49,6 +49,7 @@ class CityModel(Model):
             [self.width, self.height], capacity=100, torus=False
         )
         self.num_agents = N
+        self.next_car_id = 1000 # ID que recibirá el proximo auto que nazca, lleva self. para que el modelo lo recuerde entre steps
         self.traffic_lights = []
         #MÉTRICAS
         self.arrived_cars = 0  # de autos que ya completaron su viaje.
@@ -100,15 +101,14 @@ class CityModel(Model):
         # Error si se pidieron autos y el mapa no tiene calles.
         if N and not road_directions:
             raise ValueError(f"Map {self.map_path.name} has no streets for cars")
+        """
         # Keep the original starting cell when it is a street.
         # Elige (0, 0) cuando es una calle∶ si no, usa la primera calle leída o None si no hay calles.
         start = (0, 0) if (0, 0) in road_directions else next(iter(road_directions), None)
         for i in range(self.num_agents):
             # convertimos a lista porque self.destinations es un set y random.choice necesita una lista
             destination = self.random.choice(list(self.destinations))
-            # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
-            Car(self, cell=self.grid[start], unique_id=f"{1000+i}", destination = destination)
-
+        """
         self.running = True
 
     
@@ -182,10 +182,42 @@ class CityModel(Model):
         """Advance the model by one step."""
         for group in self.signal_groups: 
             apply_signal_phase(group, self.steps) #Las luces se deben actualizar antes de mover a los autos
+
+        # cada 10 pasos, intentar agregar un nuevo auto
+        if self.steps % 10 == 0:
+
+            # de todas las celdas, guardar las que tienen una calle y no tienen ningún auto
+            free_roads = self.grid.all_cells.select(
+                lambda cell: any(isinstance(obj, Road) for obj in cell.agents)
+                and not any(isinstance(obj, Car) for obj in cell.agents)
+            ).cells
+
+            # si free_roads esta vacía, detenemos la simulación ya que no se pueden agregar más autos
+            if not free_roads:
+                self.running = False
+                return
+            # si free_roads NO está vacía entonces elegimos aleatoriamente una celda para spawnear el auto
+            spawn_cell = self.random.choice(free_roads)
+
+            # destinos a los que si hay ruta desde donde nace el auto
+            reachable = [dest for dest in self.destinations if a_star(self.road_graph, spawn_cell.coordinate, dest ) is not None]
+
+            # solo si hay al menos un destino alcanzable, se crea el auto
+            if reachable:
+                # elige un destino solo entre los alcanzables
+                destination = self.random.choice(reachable)
+                # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
+                Car(self, cell=spawn_cell, unique_id=str(self.next_car_id), destination = destination)
+                self.next_car_id += 1 # el siguiente auto recibira el num que le siga
+
+
         positions_before = {  
             car: car.cell.coordinate  
             for car in self.agents if isinstance(car, Car) and car.arrival_step is None  # Excluye los autos que ya llegaron.
         }  
+
+        # mover a todos los agentes (coches siguen su camino)
+        
         self.agents.shuffle_do("step")
         stopped_cars = sum(  # Cuenta los autos que terminaron el paso en la misma celda.
             positions_before[car] == car.cell.coordinate  # Comprueba si el auto se quedó en su lugar.
