@@ -26,11 +26,28 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
          update, getAgents, getObstacles, getRoads, getDestinations,
-         getTrafficLights, type MapSize, type TrafficLightPosition } from '../libs/api_connection.js';  // Importa el tipo de las dimensiones de /init.
+         getTrafficLights, metricsCsvUrl, type MapSize,
+         type TrafficLightPosition, type TrafficMetrics } from '../libs/api_connection.js';  
 
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
 import fsColorGLSL from '../assets/shaders/fs_color.glsl?raw';
+
+const metricNumber = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });  // Duración promedio,1 decimal
+
+// Panel de métricas
+function showTrafficMetrics(metrics: TrafficMetrics): void { 
+    const values = {  
+        'metric-step': metricNumber.format(metrics.step),  // Paso actual
+        'metric-arrivals': metricNumber.format(metrics.arrived_cars),  // Llegadas acumuladas.
+        'metric-average': metrics.average_trip_steps === null ? '—' : metricNumber.format(metrics.average_trip_steps),  
+        'metric-stopped': metricNumber.format(metrics.stopped_cars),  // Detenciones de este paso.
+    };  
+    for (const [id, value] of Object.entries(values)) {  // Recorre los indicadores del panel.
+        const element = document.getElementById(id);  // Busca el indicador correspondiente.
+        if (element) element.textContent = value;  // Cambia su valor sin reconstruir el panel.
+    }  
+} 
 
 class APIConnectionScene extends Scene {
 
@@ -211,7 +228,7 @@ class APIConnectionScene extends Scene {
         if (!this.updatePending && this.elapsed >= this.settings.updateDelay) {  // Pide otro step cuando terminal el intervalo
             this.updatePending = true;  // Para no duplicados
             try {  
-                this.interpolateAgents = (await update(this, 'cube')) === true;  // Deben llegar las posiciones del siguiente paso primero
+                this.interpolateAgents = (await update(this, 'cube', showTrafficMetrics)) === true;  // Actualiza el panel y espera las posiciones antes de interpolar.
                 this.elapsed = 0;  // Reinicia el reloj, así el movimiento empieza desde la pos anterior
                 if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();  //Semáforos se actualizan primero
             } finally {  
@@ -298,6 +315,8 @@ async function main(): Promise<number> {
     }
 
     const mapSize = await initAgentsModel();
+    const download = document.querySelector<HTMLAnchorElement>('#metrics-csv');  // Busca el enlace del panel.
+    if (download) download.href = metricsCsvUrl;  // Lo conecta al CSV de la simulación activa.
     const scene = new APIConnectionScene(gl, mapSize);  // Cámara depende del tamaño del mapa
     await scene.loadRoads();
     await scene.loadDestinations();
