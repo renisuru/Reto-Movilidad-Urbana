@@ -12,5 +12,26 @@
             <h1>Random Agents</h1>
         </div>
         <canvas id="canvas"></canvas>
+        <aside class="metrics-panel" aria-labelledby="metrics-title">
+            <details open>
+                <summary id="metrics-title">M&#233;tricas en vivo</summary>
+                <p class="metrics-step">Paso <span id="metric-step">&#8212;</span></p>
+                <dl class="metrics-list">
+                    <div class="metric-card metric-arrivals">
+                        <dt>Autos que llegaron</dt>
+                        <dd id="metric-arrivals">&#8212;</dd>
+                    </div>
+                    <div class="metric-card">
+                        <dt>Duraci&#243;n promedio</dt>
+                        <dd><span id="metric-average">&#8212;</span> <small>pasos</small></dd>
+                    </div>
+                    <div class="metric-card">
+                        <dt>Autos detenidos en este paso</dt>
+                        <dd id="metric-stopped">&#8212;</dd>
+                    </div>
+                </dl>
+                <a id="metrics-csv" class="metrics-download">Descargar CSV</a>
+            </details>
+        </aside>
     </body>
 </html>

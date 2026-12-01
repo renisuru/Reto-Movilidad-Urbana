@@ -51,6 +51,10 @@ class CityModel(Model):
         self.num_agents = N
         self.next_car_id = 1000 # ID que recibirá el proximo auto que nazca, lleva self. para que el modelo lo recuerde entre steps
         self.traffic_lights = []
+        #MÉTRICAS
+        self.arrived_cars = 0  # de autos que ya completaron su viaje.
+        self.total_trip_steps = 0  # Duración de los viajes completados (acumulada)
+        self.metrics = []  # 1 fila csv = 1 step
         # 'Qué va a guardar'
         road_directions = {} # dirección de cada calle usando su coordenada como llave.
         light_positions = set() # coordenadas de los semáforos sin duplicados.
@@ -169,6 +173,11 @@ class CityModel(Model):
         # Permite el giro solo si los sentidos son perpendiculares y el desplazamiento coincide con uno de ellos.
         return perpendicular and movement in (heading, next_heading)
 
+    # Propósito: acumular los datos de cada viaje que termina.
+    def record_trip(self, duration):  
+        self.arrived_cars += 1  
+        self.total_trip_steps += duration 
+
     def step(self):
         """Advance the model by one step."""
         for group in self.signal_groups: 
@@ -200,8 +209,24 @@ class CityModel(Model):
                 # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
                 Car(self, cell=spawn_cell, unique_id=str(self.next_car_id), destination = destination)
                 self.next_car_id += 1 # el siguiente auto recibira el num que le siga
-                
-   
+
+
+        positions_before = {  
+            car: car.cell.coordinate  
+            for car in self.agents if isinstance(car, Car) and car.arrival_step is None  # Excluye los autos que ya llegaron.
+        }  
 
         # mover a todos los agentes (coches siguen su camino)
+        
         self.agents.shuffle_do("step")
+        stopped_cars = sum(  # Cuenta los autos que terminaron el paso en la misma celda.
+            positions_before[car] == car.cell.coordinate  # Comprueba si el auto se quedó en su lugar.
+            for car in self.agents if car in positions_before and car.arrival_step is None  # Solo considera viajes que siguen activos.
+        )  
+        average = self.total_trip_steps / self.arrived_cars if self.arrived_cars else None  # Promedio vacío hasta la primera llegada.
+        self.metrics.append({  # Guarda las tres métricas para el paso actual.
+            "step": self.steps,  # Step actual
+            "arrived_cars": self.arrived_cars,  # Total de llegadas
+            "average_trip_steps": average,  # Duración media de los viajes que ya llegaron a su destino
+            "stopped_cars": stopped_cars,  # Autos pendientes que no avanzaron
+        })  

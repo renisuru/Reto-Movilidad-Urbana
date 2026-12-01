@@ -26,11 +26,28 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
          update, getAgents, getObstacles, getRoads, getDestinations,
-         getTrafficLights, type TrafficLightPosition } from '../libs/api_connection.js';
+         getTrafficLights, metricsCsvUrl, type MapSize,
+         type TrafficLightPosition, type TrafficMetrics } from '../libs/api_connection.js';  
 
 // Define the shader code, using GLSL 3.00
 import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
 import fsColorGLSL from '../assets/shaders/fs_color.glsl?raw';
+
+const metricNumber = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });  // Duración promedio,1 decimal
+
+// Panel de métricas
+function showTrafficMetrics(metrics: TrafficMetrics): void { 
+    const values = {  
+        'metric-step': metricNumber.format(metrics.step),  // Paso actual
+        'metric-arrivals': metricNumber.format(metrics.arrived_cars),  // Llegadas acumuladas.
+        'metric-average': metrics.average_trip_steps === null ? '—' : metricNumber.format(metrics.average_trip_steps),  
+        'metric-stopped': metricNumber.format(metrics.stopped_cars),  // Detenciones de este paso.
+    };  
+    for (const [id, value] of Object.entries(values)) {  // Recorre los indicadores del panel.
+        const element = document.getElementById(id);  // Busca el indicador correspondiente.
+        if (element) element.textContent = value;  // Cambia su valor sin reconstruir el panel.
+    }  
+} 
 
 class APIConnectionScene extends Scene {
 
@@ -47,27 +64,23 @@ class APIConnectionScene extends Scene {
 
     // Duration of the animation in milliseconds
     camera: Camera3D;
+    mapSize: MapSize;  
     object: Object3DProgram;
-    private trafficLights?: TrafficLightPosition[];
-    private readonly roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
-    private readonly destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
+    trafficLights?: TrafficLightPosition[];
+    roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
+    destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
     elapsed: number = 0;
+    updatePending = false;  // Evita pedir otro paso mientras hay una consulta en curso.
+    interpolateAgents = false;  // Se activa solo cuando se reciben posiciones nuevas.
 
-    constructor(gl: WebGL2RenderingContext) {
+    constructor(gl: WebGL2RenderingContext, mapSize: MapSize) {  
         super(gl, {
             color: {vs: vsColorGLSL, fs: fsColorGLSL},
         });
 
-        // Configure the camera for this scene
-        this.camera = new Camera3D(
-            0,              // ID
-            45,             // Distance to target
-            4,              // Azimut
-            0.8,              // Elevation
-            [0, 0, 10],
-            [15, -10, 15]);
-        // Place the camera in a different position, where it can view the scene
-        this.camera.panOffset = [0, 8, 0];
+        this.mapSize = mapSize;  
+        this.camera = new Camera3D(0, undefined, 4, 0.8);  // Vista diagonal y distancia
+        this.frameCamera();  // Mapa centrado
         // Make the camera respond to keyboard events
         this.camera.setupControls();
 
@@ -76,6 +89,13 @@ class APIConnectionScene extends Scene {
         this.addTrafficLightMarker('signal-red', [1, 0.12, 0.10, 1]);  // cubo rojo.
         this.addTrafficLightMarker('signal-green', [0.15, 1, 0.36, 1]);  // cubo verde.
     }
+
+    // Propósito: encuadrar el tablero con las dimensiones actuales del lienzo.
+    private frameCamera(): void {  // Se usa al iniciar y cuando cambia el tamaño de la ventana.
+        const { width, height } = this.gl.canvas;  // Lee el área real que dibuja WebGL.
+        const aspect = Math.max(width, 1) / Math.max(height, 1);  // Calcula ancho entre alto y evita dividir entre cero.
+        this.camera.frameMap(this.mapSize.width, this.mapSize.height, aspect);  // Ajusta el centro y la distancia.
+    }  // Termina de actualizar el encuadre.
 
     // Cubo reutilizable
     private addTrafficLightMarker(name: string, color: [number, number, number, number]): void {  // RGBA.
@@ -124,11 +144,12 @@ class APIConnectionScene extends Scene {
         }
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube'): void { 
+    
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, geometryName = 'cube', position = object.posArray): void { 
         // Get the WebGL context and program info
 
         // Prepare the vector for translation and scale
-        const v3_tra: Vec3 = object.posArray;
+        const v3_tra: Vec3 = position;  
         const v3_sca: Vec3 = object.scaArray;
 
         // Create the individual transform matrices
@@ -169,6 +190,10 @@ class APIConnectionScene extends Scene {
     // Function to do the actual display of the scene
     async render(deltaTime: number): Promise<number> {
         const { gl } = this;
+        if (twgl.resizeCanvasToDisplaySize(gl.canvas as HTMLCanvasElement)) {  
+            gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);  
+            this.frameCamera(); 
+        } 
 
         // Clear the canvas
         gl.clearColor(0, 0, 0, 1);
@@ -195,17 +220,21 @@ class APIConnectionScene extends Scene {
         this.renderRoads(viewProjectionMatrix);
         this.renderDestinations(viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
-        this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.elapsed += deltaTime;  // Suma los milisegundos transcurridos antes de dibujar este fotograma.
+        this.renderAgents(viewProjectionMatrix);  // Dibuja los autos en el punto correspondiente de su transición.
         this.renderTrafficLights(viewProjectionMatrix);  
 
         // Update the scene after the elapsed duration
-        if (this.elapsed >= this.settings.updateDelay) {
-            this.elapsed = 0;
-            await update(this, 'cube');
-            if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();
-        } else {
-            this.elapsed += deltaTime;
-        }
+        if (!this.updatePending && this.elapsed >= this.settings.updateDelay) {  // Pide otro step cuando terminal el intervalo
+            this.updatePending = true;  // Para no duplicados
+            try {  
+                this.interpolateAgents = (await update(this, 'cube', showTrafficMetrics)) === true;  // Actualiza el panel y espera las posiciones antes de interpolar.
+                this.elapsed = 0;  // Reinicia el reloj, así el movimiento empieza desde la pos anterior
+                if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();  //Semáforos se actualizan primero
+            } finally {  
+                this.updatePending = false;  
+            } 
+        }  
 
         return 0;
     }
@@ -244,15 +273,22 @@ class APIConnectionScene extends Scene {
 
     }
 
-    renderAgents(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
-        for (const object of agents) {
-                this.prepareObject(object, viewProjectionMatrix);
-        }
-
-    }
+    // Interpolación 
+    renderAgents(viewProjectionMatrix: Mat4): void {  
+        const duration = this.settings.updateDelay;  
+        const progress = this.interpolateAgents && duration > 0 ? Math.min(this.elapsed / duration, 1) : 1;  // Calcula el avance de 0 a 1 y hace un cambio inmediato con duración cero.
+        for (const object of agents) {  //Autos
+            const [x, y, z] = object.posArray;  
+            const [oldX, oldY, oldZ] = object.oldPosArray;  
+            const position = V3.create( 
+                //Calcula el avance de X, Y, y Z
+                oldX + (x - oldX) * progress,
+                oldY + (y - oldY) * progress, 
+                oldZ + (z - oldZ) * progress, 
+            ); 
+            this.prepareObject(object, viewProjectionMatrix, 'cube', position); 
+        }  
+    } 
 
     // Setup UI controls to transform the object
     setupUI() {
@@ -278,10 +314,10 @@ async function main(): Promise<number> {
         throw new Error('WebGL2 is not supported by this browser');
     }
 
-    const scene = new APIConnectionScene(gl);
-
-    // Initialize the agents model
-    await initAgentsModel();
+    const mapSize = await initAgentsModel();
+    const download = document.querySelector<HTMLAnchorElement>('#metrics-csv');  // Busca el enlace del panel.
+    if (download) download.href = metricsCsvUrl;  // Lo conecta al CSV de la simulación activa.
+    const scene = new APIConnectionScene(gl, mapSize);  // Cámara depende del tamaño del mapa
     await scene.loadRoads();
     await scene.loadDestinations();
 

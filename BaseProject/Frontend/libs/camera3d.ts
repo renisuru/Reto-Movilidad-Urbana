@@ -15,6 +15,8 @@ import { V3, M4, type Vec3, type Mat4 } from '../libs/3d-lib.js';
 import { VecXYZ } from '../libs/vecXYZ.js';
 
 export class Camera3D {
+    private static readonly verticalFov = Math.PI / 3;  // Encuadre y proyección
+    private maxZoomDistance = 50;  // Límite de distancia
     id: number;
     position: VecXYZ;
     target: VecXYZ;
@@ -71,14 +73,24 @@ export class Camera3D {
         this.keysPressed = {};
     }
 
+    // Centrar la cámara
+    frameMap(width: number, height: number, aspect: number): void {  
+        this.target = { x: (width - 1) / 2, y: 1, z: (height - 1) / 2 };  // Centro del mapa
+        this.panOffset = [0, 0, 0]; 
+        const verticalHalfFov = Camera3D.verticalFov / 2;  // Ángulo desde el centro hasta el borde vertical.
+        const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);  // Ángulo desde el centro hacia los lados.
+        const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);  // Ángulo más estrecho para cubrir ambos ejes.
+        const radius = Math.hypot(width / 2, height / 2, 1);  // Radio que cubre el tablero y la altura de los edificios
+        this.distance = Math.max(10, 1.12 * radius / Math.sin(limitingHalfFov));  // Distancia con margen alrededor del tablero.
+        this.maxZoomDistance = Math.max(50, this.distance * 2);  // Adapta el límite de zoom a mapas grandes o ventanas estrechas.
+    }  
+
     setupViewProjection(gl: WebGL2RenderingContext): Mat4 {
-        // Field of view of 60 degrees vertically, in radians
-        const fov = 60 * Math.PI / 180;
-        const canvas = gl.canvas as HTMLCanvasElement;
-        const aspect = canvas.clientWidth / canvas.clientHeight;
+        const aspect = Math.max(gl.canvas.width, 1) / Math.max(gl.canvas.height, 1);  // Proporción real del mapa
 
         // Matrices for the world view
-        const projectionMatrix = M4.perspective(fov, aspect, 1, 200);
+        const far = Math.max(200, this.distance + this.maxZoomDistance);  // Evita recortar el mapa cuando la cámara debe alejarse.
+        const projectionMatrix = M4.perspective(Camera3D.verticalFov, aspect, 1, far);  //Ángulo del encuadre
 
         const cameraPosition: Vec3 = this.posArray;
         const target: Vec3 = this.targetArray;
@@ -148,7 +160,7 @@ export class Camera3D {
     zoom(delta: number): void {
         this.distance += delta * this.zoomSpeed;
         // Limit the near and far distances of the camera
-        this.distance = Math.max(10, Math.min(50, this.distance));
+        this.distance = Math.max(10, Math.min(this.maxZoomDistance, this.distance));  
     }
 
     setupControls(): void {

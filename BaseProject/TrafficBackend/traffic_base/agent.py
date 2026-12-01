@@ -19,6 +19,8 @@ class Car(CellAgent):
         self.cell = cell
         self.unique_id = unique_id
         self.steps_taken = 0
+        self.created_step = model.steps  # Primer paso para medir la duración del viaje
+        self.arrival_step = None 
         self.destination = destination
         self.path = a_star(self.model.road_graph, self.cell.coordinate, self.destination)
 
@@ -63,10 +65,19 @@ class Car(CellAgent):
         Llegar al destino: si la celda es mi destino -> salir de la simulación (quitar el coche y terminar el step)
         """
         if self.cell.coordinate == self.destination:
+            self.record_arrival()  # Caso en que el auto comienza en su destino
             self.remove()
             return
             
         self.move()
+        if self.cell.coordinate == self.destination: 
+            self.record_arrival()  
+
+   #Métrica: duración del viaje
+    def record_arrival(self):  
+        if self.arrival_step is None:  
+            self.arrival_step = self.model.steps  
+            self.model.record_trip(self.arrival_step - self.created_step) 
 
 class Traffic_Light(FixedAgent):
     """

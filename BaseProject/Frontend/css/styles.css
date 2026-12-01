@@ -74,3 +74,121 @@ canvas {
 #backButton {
     margin: 10px;
 }
+
+/* Panel flotante de métricas. No ocupa espacio en la cuadrícula. */
+.metrics-panel {
+    --arcade-ink: #24372b;
+    --arcade-paper: #fff4cb;
+    --arcade-grass: #a8e36b;
+    position: fixed;
+    right: 0.5rem;
+    bottom: max(0.5rem, 4vh);
+    z-index: 10;
+    box-sizing: border-box;
+    width: clamp(9rem, calc(12.5vw - 0.85rem), 13rem);
+    max-height: 65vh;
+    overflow-y: auto;
+    color: var(--arcade-ink);
+    border: 3px solid var(--arcade-ink);
+    background: var(--arcade-paper);
+    box-shadow: 4px 4px 0 var(--arcade-ink);
+    padding: 0.65rem;
+}
+
+.metrics-panel :where(summary, p, dt, dd, span, small, a) {
+    font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+}
+
+.metrics-panel summary {
+    cursor: pointer;
+    padding: 0.35rem 0.3rem;
+    border: 2px solid var(--arcade-ink);
+    background: var(--arcade-grass);
+    box-shadow: 0 2px 0 var(--arcade-ink);
+    font-size: 0.79rem;
+    font-weight: 900;
+    line-height: 1.25;
+    text-transform: uppercase;
+}
+
+.metrics-panel summary::marker {
+    color: #365b31;
+}
+
+.metrics-step {
+    margin: 0.65rem 0 0.55rem;
+    color: #415343;
+    font-size: 0.73rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.metrics-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 0.65rem;
+}
+
+.metric-card {
+    padding: 0.45rem 0.55rem;
+    border: 2px solid var(--arcade-ink);
+    background: #bde9fa;
+    box-shadow: 2px 2px 0 #415343;
+}
+
+.metric-card.metric-arrivals {
+    background: #dcf6b9;
+}
+
+.metric-card:last-child {
+    background: #ffcf9b;
+}
+
+.metric-card dt {
+    font-size: 0.73rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.metric-card dd {
+    margin: 0.12rem 0 0;
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-card dd small {
+    color: #415343;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.metrics-download {
+    display: block;
+    border: 2px solid var(--arcade-ink);
+    background: #ffd657;
+    color: var(--arcade-ink);
+    box-shadow: 2px 2px 0 var(--arcade-ink);
+    padding: 0.5rem;
+    font-size: 0.73rem;
+    font-weight: 900;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.metrics-download:hover {
+    background: #ffe88a;
+}
+
+.metrics-download:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.metrics-panel :is(summary, .metrics-download):focus-visible {
+    outline: 2px dashed var(--arcade-ink);
+    outline-offset: 2px;
+}
