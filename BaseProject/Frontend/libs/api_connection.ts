@@ -97,6 +97,14 @@ export async function getAgents(
                         // Update the agent's position
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
+                    } else {
+                        // if the agent is undefined, means that it was born during the simulation, so we create its 3d object
+                        const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                        newAgent.id = agent.id;
+                        newAgent.setPosition(agent.x, agent.y, agent.z);
+                        // Store the initial position
+                        newAgent['oldPosArray'] = newAgent.posArray;
+                        agents.push(newAgent);
                     }
                 }
 
