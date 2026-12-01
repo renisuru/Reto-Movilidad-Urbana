@@ -1,11 +1,12 @@
 import heapq
 
 # calculates the heuristic with the manhattan distance
-def heuristic(a, b):
+def heuristic(a, b):  # Recibe la posición actual y el destino.
     x1, y1 = a
     x2, y2 = b
 
-    return abs(x2 - x1) + abs(y2 - y1)
+    manhattan = abs(x2 - x1) + abs(y2 - y1)  # Suma la diferencia de celdas en los dos ejes.
+    return (manhattan + 1) // 2  # Divide entre dos y redondea hacia arriba porque una diagonal (un cambio de carril) puede reducir Manhattan en dos.
 
 # f -> total estimated cost from start to goal: f(n) = g(n) + h(n)
 # g -> steps taken from the start to the cell

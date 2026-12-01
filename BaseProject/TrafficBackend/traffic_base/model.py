@@ -92,7 +92,7 @@ class CityModel(Model):
                     )
         # Construye el grafo una vez que se han leído todas las celdas.
         directions = self._get_lane_directions(road_directions, light_positions)  # Sentidos de las calles y los semáforos.
-        self.road_graph = self._build_road_graph(directions, self.destinations)  # Conecta los sentidos con el grafo
+        self.road_graph = self._build_road_graph(directions, self.destinations, road_directions)  # Agrega avances, giros y cambios de carril.
         lights = {light.cell.coordinate: light for light in self.traffic_lights}  # Coordenadas del semáforo
         self.signal_groups = build_signal_groups(lights, directions)  # Agrupa los semáforos 
         for group in self.signal_groups: 
@@ -143,7 +143,7 @@ class CityModel(Model):
         return directions  
 
     @staticmethod 
-    def _build_road_graph(directions, destinations):  
+    def _build_road_graph(directions, destinations, road_directions):  # Usa las flechas del TXT para confirmar los carriles paralelos.
         graph = {coordinate: [] for coordinate in destinations} 
         for (x, y), headings in directions.items():  # Recorre las posiciones transitables y los sentidos de avance permitidos en cada una.
             outgoing = graph[(x, y)] = [] # Crea la lista de salidas de la posición y la guarda en el grafo.
@@ -162,7 +162,19 @@ class CityModel(Model):
                     for next_heading in directions.get(neighbor, ()) # Prueba cada sentido de la vecina y omite celdas sin direcciones registradas.
                 ):
                     outgoing.append(neighbor) # Agrega la coordenada vecina como una salida permitida.
+        CityModel._add_lane_changes(graph, road_directions)  # Agrega las diagonales después de las conexiones ortogonales.
         return graph # Devuelve el diccionario de coordenadas y sus listas de salidas.
+
+    # Cambios de carril
+    @staticmethod  
+    def _add_lane_changes(graph, road_directions):  
+        for (x, y), (dx, dy) in road_directions.items():  
+            for side in (-1, 1):  # Prueba un cambio hacia cada lado.
+                sx, sy = -dy * side, dx * side  # Calcula el desplazamiento lateral, perpendicular al avance.
+                adjacent = (x + sx, y + sy)  # Ubica el carril vecino a la altura del auto.
+                diagonal = (adjacent[0] + dx, adjacent[1] + dy)  # Avanza una celda en ese carril.
+                if road_directions.get(adjacent) == road_directions.get(diagonal) == (dx, dy):  # Exige que el carril vecino exista y continúe en el mismo sentido.
+                    graph[(x, y)].append(diagonal)  
 
     # Define la regla que evalúa un avance o giro entre dos celdas.
     def _can_follow(heading, next_heading, movement):
