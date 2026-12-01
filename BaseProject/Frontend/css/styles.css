@@ -45,9 +45,30 @@ body {
   font-size: 0.8em;
 }
 
-h1{
-  margin: 0px;
-  font-size: 1.5em;
+/* Fuente local de bloques para el título del juego. */
+@font-face {
+  font-family: "Traffic Pixel";
+  src: url("../assets/fonts/traffic-pixel.ttf") format("truetype");
+  font-display: swap;
+}
+
+#headerContainer h1 {
+  margin: 0;
+  font-family: "Traffic Pixel", "Cascadia Mono", monospace;
+  font-size: clamp(0.95rem, min(4.5vw, 6vh), 2.45rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #fffdf4;
+  text-transform: uppercase;
+  text-align: center;
+  -webkit-text-stroke: 2px #131313;
+  paint-order: stroke fill;
+  text-shadow:
+    1px 1px 0 #131313,
+    2px 2px 0 #131313,
+    3px 3px 0 #131313,
+    4px 4px 0 #131313,
+    5px 5px 0 #131313;
 }
 
 canvas {
@@ -60,15 +81,97 @@ canvas {
 }
 
 #canvas {
-  background-color: White;
+  --water-glint: linear-gradient(to right, #fff 0 65%, #d5f8ff 65% 100%);
+  --water-wake: linear-gradient(to right, transparent, #a9edfa 22% 80%, transparent);
+  --log-bark: linear-gradient(90deg, #784125 0 7%, #e7af66 7% 16%, #a76336 16% 85%, #c78a4c 85% 94%, #6b3a26 94% 100%);
+  --log-ridge: repeating-linear-gradient(90deg, #e4a057 0 11px, #bf7944 11px 16px, #e4a057 16px 29px);
+  background-color: #379ed9;
+
+  background:
+    var(--log-ridge) 7% 19% / 41px 4px no-repeat,
+    var(--log-ridge) 93% 30% / 54px 4px no-repeat,
+    var(--log-ridge) 8% 75% / 48px 4px no-repeat,
+    var(--log-ridge) 90% 86% / 38px 4px no-repeat,
+    var(--log-bark) 6% 20% / 54px 12px no-repeat,
+    var(--log-bark) 94% 31% / 68px 13px no-repeat,
+    var(--log-bark) 7% 76% / 61px 12px no-repeat,
+    var(--log-bark) 91% 87% / 51px 12px no-repeat,
+    var(--water-wake) 5% 22% / 71px 3px no-repeat,
+    var(--water-wake) 96% 34% / 84px 3px no-repeat,
+    var(--water-wake) 6% 79% / 78px 3px no-repeat,
+    var(--water-wake) 93% 90% / 64px 3px no-repeat,
+    var(--water-glint) 12% 10% / 9px 3px no-repeat,
+    var(--water-glint) 13% 11% / 4px 3px no-repeat,
+    var(--water-glint) 29% 9% / 6px 3px no-repeat,
+    var(--water-glint) 48% 15% / 9px 3px no-repeat,
+    var(--water-glint) 77% 11% / 8px 3px no-repeat,
+    var(--water-glint) 88% 18% / 5px 3px no-repeat,
+    var(--water-glint) 5% 39% / 9px 3px no-repeat,
+    var(--water-glint) 14% 53% / 7px 3px no-repeat,
+    var(--water-glint) 96% 47% / 9px 3px no-repeat,
+    var(--water-glint) 90% 65% / 6px 3px no-repeat,
+    var(--water-glint) 5% 91% / 5px 3px no-repeat,
+    var(--water-glint) 19% 89% / 11px 3px no-repeat,
+    var(--water-glint) 35% 95% / 7px 3px no-repeat,
+    var(--water-glint) 62% 91% / 10px 3px no-repeat,
+    var(--water-glint) 76% 96% / 7px 3px no-repeat,
+    var(--water-glint) 97% 75% / 8px 3px no-repeat,
+    linear-gradient(160deg, #78d9f0 0%, #369edc 52%, #2475bf 100%) #379ed9;
   border: 4px solid #4b4b4b;
   border-radius: 15px;
   grid-area: main;
 }
 
-.lil-gui.autoPlace{
+.lil-gui.lil-root.autoPlace {
   top: 15vh;
   right: 5vw;
+  border: 3px solid #24372b;
+  box-shadow: 4px 4px 0 #24372b;
+}
+
+/* lil-gui vuelve a declarar sus variables en cada carpeta. */
+.lil-gui.lil-root.autoPlace,
+.lil-gui.lil-root.autoPlace .lil-gui {
+  --background-color: #fff4cb;
+  --text-color: #24372b;
+  --title-background-color: #a8e36b;
+  --title-text-color: #24372b;
+  --widget-color: #e5f5ff;
+  --hover-color: #d4f0fd;
+  --focus-color: #dcefb8;
+  --number-color: #24372b;
+  --font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+  --font-family-mono: var(--font-family);
+  --widget-border-radius: 0;
+  --slider-knob-width: 4px;
+}
+
+.lil-gui.lil-root.autoPlace :is(.lil-title, .lil-name, input) {
+  font-family: var(--font-family);
+}
+
+.lil-gui.lil-root.autoPlace .lil-title {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lil-gui.lil-root.autoPlace .lil-gui > .lil-title {
+  border-block: 2px solid #24372b;
+  background: #bde9fa;
+}
+
+.lil-gui.lil-root.autoPlace .lil-number :is(.lil-slider, input) {
+  box-shadow: inset 0 0 0 1px #24372b;
+}
+
+.lil-gui.lil-root.autoPlace .lil-number .lil-fill {
+  background: #ffd657;
+}
+
+.lil-gui.lil-root.autoPlace :is(.lil-title, input):focus-visible {
+  outline: 2px dashed #24372b;
+  outline-offset: -3px;
 }
 
 #backButton {

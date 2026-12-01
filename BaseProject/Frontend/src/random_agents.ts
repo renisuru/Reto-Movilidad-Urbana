@@ -196,7 +196,7 @@ class APIConnectionScene extends Scene {
         } 
 
         // Clear the canvas
-        gl.clearColor(0, 0, 0, 1);
+        gl.clearColor(0, 0, 0, 0);  // Agua y adornos detrás de la escena.
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         // Tell webgl to cull faces
@@ -309,7 +309,7 @@ async function main(): Promise<number> {
         throw new Error('No canvas element found in the document');
     }
 
-    const gl = canvas.getContext('webgl2');
+    const gl = canvas.getContext('webgl2', { alpha: true });  // Fondo transparente para ver el agua y los adornos 
     if (!gl) {
         throw new Error('WebGL2 is not supported by this browser');
     }
