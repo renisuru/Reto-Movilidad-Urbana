@@ -19,16 +19,18 @@ class Car(CellAgent):
         self.cell = cell
         self.unique_id = unique_id
         self.steps_taken = 0
+        self.wait_counter = 0
         self.created_step = model.steps  # Primer paso para medir la duración del viaje
         self.arrival_step = None 
         self.destination = destination
         self.path = a_star(self.model.road_graph, self.cell.coordinate, self.destination)
+        self.N = 10
 
     def move(self):
         """
         Determines if the agent can move in the direction that was chosen
         """
-        print(self.cell.agents)
+        #print(self.cell.agents)
         
         # of all the agents in the car cell, store in roads the ones that are roads
         # self.cell.agents -> list of all the agents in the same cell as the car 
@@ -56,6 +58,24 @@ class Car(CellAgent):
                 self.steps_taken+=1
 
         """
+
+    # metodo que convierte lo que el auto ve en un diccionario de celdas ocupadas por otros autos con su respectivo penalty
+    def view_penalty(self): # recibe self (el auto) y tiene acceso a su celda, ruta y modelo
+
+        penalty = {} # empieza vacío por que aún no ve ningún auto
+        P = 5 # extra cost for busy cell
+
+        # checamos las 8 celdas vecinas
+        for cell in self.cell.neighborhood:
+            if any(isinstance(obj, Car) for obj in cell.agents): # si hay algun Car en la celda vecina
+                penalty[cell.coordinate] = P # si si, guardamos su coordenada con costo penalty de 5
+
+        # las 3 celdas de adelante en la ruta
+        for coord in self.path[0:3:1]:
+            next_cell = self.model.grid[coord] # convertimos la coordenada en cell
+            if any(isinstance(obj, Car) for obj in next_cell.agents): # si hay algun auto adelante
+                penalty[coord] = P # guardamos su coordenada con costo penalty de 5
+        return penalty # regresamos diccionario completo
         
     def step(self):
         """
@@ -67,11 +87,42 @@ class Car(CellAgent):
         if self.cell.coordinate == self.destination:
             self.record_arrival()  # Caso en que el auto comienza en su destino
             self.remove()
-            return
-            
-        self.move()
+            return 
+
+        # Capa 2
+        # Recalcular ruta: si llevo más de N steps atorado por un coche -> recalcular ruta con A* y regresar el contador a 0
+        if self.wait_counter > self.N: # si llevo más de N steps seguidos atorado atrás de un auto 
+            new_route = a_star(self.model.road_graph, self.cell.coordinate, self.destination, penalty=self.view_penalty()) # pedimos una ruta nueva desde donde esta ahora, self.view_penalty ejecuta el metodo y le pasa a a_star el diccionario
+            if new_route is not None: # si se encontro una nueva ruta, 
+                print(self.unique_id, "recalcula", self.cell.coordinate, "cambia?:", new_route != self.path)
+                self.path = new_route # el camino se reemplaza con la nueva ruta
+            self.wait_counter = 0 # reiniciamos contador
+
+        # Capa 3
+        # No chocar: si hay un coche u obstaculo en la celda de enfrente -> esperar (contador +1, solo si no hay un semáforo en rojo en mis 3 celdas de adelante)
+        next_cell = self.model.grid[self.path[0]]
+        if any(isinstance(obj, Car) for obj in next_cell.agents): # si hay algun Car en la celda de enfrente
+            red_in_front = False
+            for coord in self.path[0:3:1]:
+                cell = self.model.grid[coord] 
+                if any(isinstance(obj, Traffic_Light) and obj.state == False for obj in cell.agents):
+                    red_in_front = True
+            if not red_in_front:
+                self.wait_counter += 1 # agregamos tiempo al contador de espera
+                # print(self.unique_id, self.cell.coordinate, self.path[0])
+            return # si si, termino el step sin moverme, espero
+
+        # Capa 4
+        # Esperar el semáforo: si el semáforo de la celda de enfrente esta en rojo -> esperar
+        if any(isinstance(obj, Traffic_Light) and obj.state == False for obj in next_cell.agents):
+            return # si si, termino el step sin moverme, espero
+
+        # Capa 5
+        # Seguir la ruta: si ninguna capa de arriba se activó -> avanzar a la siguiente celda de mi ruta y regresar el contador a 0
+        self.move() # si no, avanzo
+        self.wait_counter = 0 # reiniciamos el contador al moverse, solo cuenta esperas seguidas
         if self.cell.coordinate == self.destination: 
-            self.record_arrival()  
+            self.record_arrival() # registramos la llegada en el step exacto
 
    #Métrica: duración del viaje
     def record_arrival(self):  

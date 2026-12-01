@@ -10,7 +10,10 @@ def heuristic(a, b):
 # f -> total estimated cost from start to goal: f(n) = g(n) + h(n)
 # g -> steps taken from the start to the cell
 
-def a_star(road_graph, start, goal):
+def a_star(road_graph, start, goal, penalty=None ):
+
+    if penalty is None:
+        penalty = {}
 
     # frontier -> cells discovered but not yet expanded, ordered by f, min f
     frontier = []
@@ -42,7 +45,7 @@ def a_star(road_graph, start, goal):
 
         # if it wasn't the goal, explore the neighbor cells
         for neighbor in road_graph[current]:
-            new_g = g + 1
+            new_g = g + 1 + penalty.get(neighbor, 0)
 
             # only continue if it is a better way to get to this cell
             # compare the new cost with the best one we had for it
