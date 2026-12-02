@@ -27,6 +27,8 @@ import { ObjLoader } from '../libs/obj_loader.ts';
 //LÍNEAS PRUEBA
 import carObj from '../assets/models/traffic-car.obj?raw';  // Geometría como texto.
 import carMtl from '../assets/models/traffic-car.mtl?raw';  // Clores del carro como texto.
+import signalObj from '../assets/models/traffic-signal.obj?raw';
+import signalMtl from '../assets/models/traffic-signal.mtl?raw';
 
 // casa
 import buildingObj3 from '../assets/models/buildings/3.obj?raw';
@@ -111,8 +113,7 @@ class APIConnectionScene extends Scene {
         this.loadModel('building3', buildingObj3, buildingMtl3, 1 / 9);
         this.loadModel('building11', buildingObj11, buildingMtl11, 1 / 9);
         this.loadModel('building12', buildingObj12, buildingMtl12, 1 / 4);
-        this.addTrafficLightMarker('signal-red', [1, 0.12, 0.10, 1]);  // cubo rojo.
-        this.addTrafficLightMarker('signal-green', [0.15, 1, 0.36, 1]);  // cubo verde.
+        this.loadTrafficLightModels();
     }
 
     // FUNCIÓN PRUEBA QUE CARGA EL AUTO PRUEBA
@@ -139,13 +140,14 @@ class APIConnectionScene extends Scene {
         this.camera.frameMap(this.mapSize.width, this.mapSize.height, aspect);  // Ajusta el centro y la distancia.
     }  // Termina de actualizar el encuadre.
 
-    // Cubo reutilizable
-    private addTrafficLightMarker(name: string, color: [number, number, number, number]): void {  // RGBA.
-        const geometry = cubeFaceColors(0.5);
-        const colors = geometry.a_color as { data: number[] };  // Color de cada vértice.
-        colors.data = colors.data.map((_, index) => color[index % 4]);
-        const marker = this.addObject(name, 'color', geometry, color);
-        marker.transforms.s = { x: 0.42, y: 0.52, z: 0.42 }; //Hace el cubo pequeñito
+    // Prepara el mismo poste con dos combinaciones de focos, rojo arriba y verde abajo.
+    private loadTrafficLightModels(): void {
+        this.loadModel('signal-red', signalObj, signalMtl, 1);
+        const greenSignal = signalObj
+            .replaceAll('usemtl red_indicator', 'usemtl green_on')
+            .replaceAll('usemtl red_on', 'usemtl red_off')
+            .replaceAll('usemtl green_off', 'usemtl green_on');
+        this.loadModel('signal-green', greenSignal, signalMtl, 1);
     }
 
     // Actualiza los colores
@@ -216,14 +218,13 @@ class APIConnectionScene extends Scene {
         // The matrix to be used for normal transformations
         const normalMat = M4.transpose(M4.inverse(transforms));
 
+        // Reutilizado de Phong: matrices del modelo y exponente del reflejo. La intensidad especular se activa en los autos.
         let uniforms = {
             u_world: transforms,
             u_worldViewProjection: wvpMat,
             u_worldInverseTransform: normalMat,
-            u_ambientColor: object.color,
-            u_diffuseColor: object.color,
-            u_specularColor: object.color,
-            u_shininess: object.shininess,
+            u_specularStrength: geometryName === carGeometryName ? 1.35 : 0,
+            u_shininess: 3,
         }
 
         this.drawObject(geometryName, uniforms); 
@@ -245,18 +246,27 @@ class APIConnectionScene extends Scene {
         gl.enable(gl.CULL_FACE);
         gl.enable(gl.DEPTH_TEST);
 
-        // Scene uniforms
+        this.camera.checkKeys();  // Aplica el movimiento antes de enviar la posición al shader.
+
+      
+        const mapSpan = Math.max(this.mapSize.width, this.mapSize.height);
         const globalUniforms = {
             u_viewWorldPosition: this.camera.posArray,
+            u_lightWorldPosition: V3.create(
+                (this.mapSize.width - 1) / 2 - 0.28 * mapSpan,
+                1.9 * mapSpan,
+                (this.mapSize.height - 1) / 2 - 0.36 * mapSpan,
+            ),
+            u_ambientLight: [0.52, 0.52, 0.52],
+            u_diffuseLight: [0.48, 0.48, 0.48],
+            u_specularLight: [1.0, 0.94, 0.78],
         }
-        // Set the global uniforms for all the programs used
+      
         for (const [_name, program] of this.programs) {
             gl.useProgram(program.program);
             twgl.setUniforms(program, globalUniforms);
         }
 
-        // Check for camera keys and update the camera position
-        this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
         this.renderRoads(viewProjectionMatrix);
@@ -286,9 +296,9 @@ class APIConnectionScene extends Scene {
     private renderTrafficLights(viewProjectionMatrix: Mat4): void {
         for (const light of this.trafficLights ?? []) {
             const name = light.state ? 'signal-green' : 'signal-red';  // Elige el color
-            const marker = this.getObject(name); //objeto reutilizable
-            marker.setPosition(light.x, light.y + 0.7, light.z);
-            this.prepareObject(marker, viewProjectionMatrix, name);
+            const signal = this.getObject(name);  // Reutiliza el modelo del estado actual.
+            signal.setPosition(light.x, light.y - 0.5, light.z);  // Apoya el poste en el piso.
+            this.prepareObject(signal, viewProjectionMatrix, name);
         }
     }
 

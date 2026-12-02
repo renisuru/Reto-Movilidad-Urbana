@@ -1,0 +1,33 @@
+# Colors for both traffic-signal states.
+newmtl base
+Kd 0.50 0.53 0.61
+
+newmtl pole
+Kd 0.71 0.75 0.79
+
+newmtl housing
+Kd 0.12 0.15 0.20
+
+newmtl red_on
+Kd 1.00 0.20 0.14
+
+newmtl red_indicator
+Kd 1.00 0.20 0.14
+
+newmtl red_off
+Kd 0.28 0.07 0.06
+
+newmtl green_on
+Kd 0.19 1.00 0.36
+
+newmtl green_off
+Kd 0.06 0.24 0.13
+
+newmtl crosswalk_asphalt
+Kd 0.24 0.26 0.29
+
+newmtl crosswalk_white
+Kd 0.98 0.98 0.95
+
+newmtl crosswalk_yellow
+Kd 1.00 0.79 0.12
