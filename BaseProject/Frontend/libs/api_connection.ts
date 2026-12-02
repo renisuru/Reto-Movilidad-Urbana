@@ -153,7 +153,7 @@ export async function getAgents(
  */
 export async function getObstacles(
     scene: Scene,
-    name: string,
+    names: string[], // recieves a list of names
 ) {
     try {
         // Send a GET request to the agent server to retrieve the obstacle positions
@@ -166,9 +166,13 @@ export async function getObstacles(
 
             // Create new obstacles and add them to the obstacles array
             for (const obstacle of result.positions) {
+                const randomNumber = Math.random(); // numero random entre 0 y 1
+                const randomIndex = Math.floor(randomNumber * names.length); 
+                const name = names[randomIndex];
                 const newObstacle = scene.duplicateObject(name + obstacle.id, name, randomColor());
                 newObstacle.id = obstacle.id;
-                newObstacle.setPosition(obstacle.x, obstacle.y, obstacle.z);
+                newObstacle.geometryName = name; // guardamos el modelo que le toco
+                newObstacle.setPosition(obstacle.x, 0.5, obstacle.z);
                 obstacles.push(newObstacle);
             }
             // Log the obstacles array

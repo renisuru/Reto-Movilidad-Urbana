@@ -23,9 +23,22 @@ import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
 import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
 import { ObjLoader } from '../libs/obj_loader.ts'; 
+
 //LÍNEAS PRUEBA
 import carObj from '../assets/models/traffic-car.obj?raw';  // Geometría como texto.
 import carMtl from '../assets/models/traffic-car.mtl?raw';  // Clores del carro como texto.
+
+// casa
+import buildingObj3 from '../assets/models/buildings/3.obj?raw';
+import buildingMtl3 from '../assets/models/buildings/3.mtl?raw';
+
+// edificio
+import buildingObj11 from '../assets/models/buildings/11.obj?raw';
+import buildingMtl11 from '../assets/models/buildings/11.mtl?raw';
+
+// oficina
+import buildingObj12 from '../assets/models/buildings/12.obj?raw';
+import buildingMtl12 from '../assets/models/buildings/12.mtl?raw';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
@@ -38,6 +51,8 @@ import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
 import fsColorGLSL from '../assets/shaders/fs_color.glsl?raw';
 
 const carGeometryName = 'traffic-car';  //LÍNEA PRUEBA
+
+const building1GeometryName = 'building1';
 
 const metricNumber = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });  // Duración promedio,1 decimal
 
@@ -93,6 +108,9 @@ class APIConnectionScene extends Scene {
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
         this.loadCarModel();  // LÍNEA PRUEBA,Prepara el modelo 
+        this.loadModel('building3', buildingObj3, buildingMtl3, 1 / 9);
+        this.loadModel('building11', buildingObj11, buildingMtl11, 1 / 9);
+        this.loadModel('building12', buildingObj12, buildingMtl12, 1 / 4);
         this.addTrafficLightMarker('signal-red', [1, 0.12, 0.10, 1]);  // cubo rojo.
         this.addTrafficLightMarker('signal-green', [0.15, 1, 0.36, 1]);  // cubo verde.
     }
@@ -103,7 +121,16 @@ class APIConnectionScene extends Scene {
         loader.loadMtl(carMtl);  
         const geometry = loader.loadObj(carObj);  
         this.addObject(carGeometryName, 'color', geometry, [1, 1, 1, 1]);  
-    } 
+    }
+
+    // CARGA DE EDIFICIOS CASAS ETC
+    loadModel(name: string, objText: string, mtlText: string, scale: number): void {
+        const loader = new ObjLoader();
+        loader.loadMtl(mtlText);
+        const geometry = loader.loadObj(objText);
+        const template = this.addObject(name, 'color', geometry, [1,1,1,1]);
+        template.transforms.s = {x: scale, y: scale, z: scale};
+    }
 
     // Propósito: encuadrar el tablero con las dimensiones actuales del lienzo.
     private frameCamera(): void {  // Se usa al iniciar y cuando cambia el tamaño de la ventana.
@@ -284,7 +311,7 @@ class APIConnectionScene extends Scene {
         deltaTime: number
     ): void {
         for (const object of obstacles) {
-                this.prepareObject(object, viewProjectionMatrix);
+                this.prepareObject(object, viewProjectionMatrix, object.geometryName);
         }
 
     }
@@ -341,7 +368,7 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     //await getAgents(scene, 'cube');
     await getAgents(scene, carGeometryName);  // CarGeometryName LÍNEA PRUEBA
-    await getObstacles(scene, 'cube');
+    await getObstacles(scene, ['building3', 'building11', 'building12']);
     await scene.refreshTrafficLights();  
 
     scene.setupUI();
