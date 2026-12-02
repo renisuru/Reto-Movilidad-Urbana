@@ -1,0 +1,68 @@
+# Blender MTL File: 'preview.blend'
+# Material Count: 6
+
+newmtl grass.006
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 0.55 0.82 0.30
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png
+
+newmtl green
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 0.33 0.70 0.35
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png
+
+newmtl objects.006
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 0.82 0.82 0.86
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png
+
+newmtl red.001
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 0.40 0.62 0.95
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png
+
+newmtl wall.006
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 1.00 0.94 0.78
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png
+
+newmtl windows.006
+Ns 96.078431
+Ka 1.000000 1.000000 1.000000
+Kd 0.55 0.82 0.98
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd E:\Ninjutsu\Assets\Voxel [FREE]\Buildings_2\exports\12.png

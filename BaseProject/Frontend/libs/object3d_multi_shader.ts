@@ -60,6 +60,7 @@ export class Object3DProgram {
     readonly template: GeometryTemplate;
     // Previous position, used to animate using interpolation
     id: string = 'none';
+    geometryName: string = 'cube';
     oldPosArray: V3 = V3.create(0, 0, 0);
 
     constructor(
