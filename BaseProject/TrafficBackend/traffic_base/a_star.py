@@ -21,24 +21,23 @@ def a_star(road_graph, start, goal, penalty=None ):
     # frontier -> cells discovered but not yet expanded, ordered by f, min f
     frontier = []
 
-    # best cost -> best g found for each cell
     best_cost = {}
 
     # the start node: g = 0, so f = h
-    best_cost[start] = 0
+    best_cost[start] = (0, 0)  # Costo acumulado y cambios de carril al inicio.
     f = heuristic(start, goal)
     # [] is the path taken so far (empty at the start)
-    heapq.heappush(frontier, (f, 0, start, [])) # inserts the start node into the frontier (priority queue)
+    heapq.heappush(frontier, (f, 0, 0, start, []))  # Ordena por costo estimado y luego por cambios de carril.
 
     # while the frontier is not empty
     while frontier:
         # pop the node with the smallest f and make it the current node
-        f, g, current, path = heapq.heappop(frontier)
+        _, lane_changes, g, current, path = heapq.heappop(frontier)  # Recupera también las diagonales acumuladas.
 
         # a cell can be in the frontier more than once: if a better path (smaller g)
         # to it is found later, it is pushed again and best_cost is updated
         # when the old copy comes out, its g is greater than best_cost, so it is a worse path and we skip it
-        if g > best_cost[current]:
+        if (g, lane_changes) != best_cost[current]:  # Omite candidatos reemplazados por un camino mejor.
             continue
 
         # if the current node is the goal, return the path that led us here
@@ -49,17 +48,20 @@ def a_star(road_graph, start, goal, penalty=None ):
         # if it wasn't the goal, explore the neighbor cells
         for neighbor in road_graph[current]:
             new_g = g + 1 + penalty.get(neighbor, 0) # we add the penalty if the car sees a car on that cell or 0 if it didnt
+            diagonal = current[0] != neighbor[0] and current[1] != neighbor[1]  # Cambiar ambos ejes es un cambio de carril en el grafo.
+            new_lane_changes = lane_changes + int(diagonal)  # Suma una diagonal solo cuando la ruta la usa.
+            new_cost = (new_g, new_lane_changes)  # Primero compara pasos y congestión, después cambios de carril.
 
             # only continue if it is a better way to get to this cell
             # compare the new cost with the best one we had for it
-            if new_g >= best_cost.get(neighbor, float("inf")):
+            if new_cost >= best_cost.get(neighbor, (float("inf"), 0)):  # A igual costo prefiere mantener el carril.
                 continue
-            best_cost[neighbor] = new_g
+            best_cost[neighbor] = new_cost  # Conserva la mejor combinación para la celda vecina.
 
             # create a neighbor node and push it onto the frontier
             new_f = new_g + heuristic(neighbor, goal)
             new_path = path + [neighbor]
-            heapq.heappush(frontier, (new_f, new_g, neighbor, new_path))
+            heapq.heappush(frontier, (new_f, new_lane_changes, new_g, neighbor, new_path))  # Da prioridad a rutas con menos diagonales si empatan.
 
     # the frontier is empty and we never reached the goal, meaning there is no path
     return None
