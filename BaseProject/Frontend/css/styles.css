@@ -82,9 +82,10 @@ canvas {
 
 #canvas {
   --water-glint: linear-gradient(to right, #fff 0 65%, #d5f8ff 65% 100%);
-  --water-wake: linear-gradient(to right, transparent, #a9edfa 22% 80%, transparent);
-  --log-bark: linear-gradient(90deg, #784125 0 7%, #e7af66 7% 16%, #a76336 16% 85%, #c78a4c 85% 94%, #6b3a26 94% 100%);
-  --log-ridge: repeating-linear-gradient(90deg, #e4a057 0 11px, #bf7944 11px 16px, #e4a057 16px 29px);
+  --island-small: url("../assets/islands/palm-single.png");
+  --island-medium: url("../assets/islands/palm-pair.png");
+  --island-wide: url("../assets/islands/palm-grove.png");
+  --island-size: clamp(14px, 2.5vw, 32px);
   --sun-x: clamp(12px, 3vw, 36px);
   --sun-y: clamp(12px, 3vh, 28px);
   --sun-core: linear-gradient(#fffad6 0 30%, #ffe66b 30% 76%, #ffbc39 76% 100%);
@@ -106,18 +107,19 @@ canvas {
     var(--sun-ray) calc(var(--sun-x) + 45px) calc(var(--sun-y) + 45px) / 4px 4px no-repeat,
     /* Halo cálido detrás de los rayos, con bordes suaves sobre el agua. */
     radial-gradient(circle, #fff8ba 0%, #ffdb71e0 26%, #ffdb7170 46%, transparent 71%) calc(var(--sun-x) - 37px) calc(var(--sun-y) - 37px) / 130px 130px no-repeat,
-    var(--log-ridge) 7% 19% / 41px 4px no-repeat,
-    var(--log-ridge) 93% 30% / 54px 4px no-repeat,
-    var(--log-ridge) 8% 75% / 48px 4px no-repeat,
-    var(--log-ridge) 90% 86% / 38px 4px no-repeat,
-    var(--log-bark) 6% 20% / 54px 12px no-repeat,
-    var(--log-bark) 94% 31% / 68px 13px no-repeat,
-    var(--log-bark) 7% 76% / 61px 12px no-repeat,
-    var(--log-bark) 91% 87% / 51px 12px no-repeat,
-    var(--water-wake) 5% 22% / 71px 3px no-repeat,
-    var(--water-wake) 96% 34% / 84px 3px no-repeat,
-    var(--water-wake) 6% 79% / 78px 3px no-repeat,
-    var(--water-wake) 93% 90% / 64px 3px no-repeat,
+    /* Islas distribuidas a distintas alturas y con espacio entre las vecinas. */
+    var(--island-small) 18% 21% / var(--island-size) auto no-repeat,
+    var(--island-small) 35% 87% / var(--island-size) auto no-repeat,
+    var(--island-small) 63% 81% / var(--island-size) auto no-repeat,
+    var(--island-small) 80% 68% / var(--island-size) auto no-repeat,
+    var(--island-medium) 88% 90% / var(--island-size) auto no-repeat,
+    var(--island-medium) 94% 46% / var(--island-size) auto no-repeat,
+    var(--island-medium) 71% 17% / var(--island-size) auto no-repeat,
+    var(--island-medium) 14% 45% / var(--island-size) auto no-repeat,
+    var(--island-wide) 91% 7% / var(--island-size) auto no-repeat,
+    var(--island-wide) 7% 66% / var(--island-size) auto no-repeat,
+    var(--island-wide) 49% 9% / var(--island-size) auto no-repeat,
+    var(--island-wide) 8% 93% / var(--island-size) auto no-repeat,
     var(--water-glint) 12% 10% / 9px 3px no-repeat,
     var(--water-glint) 13% 11% / 4px 3px no-repeat,
     var(--water-glint) 29% 9% / 6px 3px no-repeat,
