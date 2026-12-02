@@ -198,30 +198,34 @@ class CityModel(Model):
         # cada 10 pasos, intentar agregar un nuevo auto
         if self.steps % 10 == 0:
 
-            # de todas las celdas, guardar las que tienen una calle y no tienen ningún auto
-            free_roads = self.grid.all_cells.select(
-                lambda cell: any(isinstance(obj, Road) for obj in cell.agents)
-                and not any(isinstance(obj, Car) for obj in cell.agents)
-            ).cells
+            # las 4 esquinas del mapa
+            # esquina inferior izq, esquina inferior der, esquina superior izq, esquina superior der
+            corners = [(0,0), (self.width -1, 0), (0, self.height -1) , (self.width -1, self.height -1)]
 
-            # si free_roads esta vacía, detenemos la simulación ya que no se pueden agregar más autos
-            if not free_roads:
+            # obtener las esquinas libres, queremos las celdas que no tienen ningún Car
+            free_corners = []
+            for coord in corners:
+                cell = self.grid[coord] # convertimos coordenada a celda
+                if not any(isinstance(obj, Car) for obj in cell.agents): # si no hay ningun Car
+                    free_corners.append(cell) # la agregamos a la lista de esquinas libres
+
+            # si ninguna esquina está libre, ya no se puede agregar ningún auto, detenemos la simulación
+            if not free_corners:
                 self.running = False
                 return
-            # si free_roads NO está vacía entonces elegimos aleatoriamente una celda para spawnear el auto
-            spawn_cell = self.random.choice(free_roads)
 
-            # destinos a los que si hay ruta desde donde nace el auto
-            reachable = [dest for dest in self.destinations if a_star(self.road_graph, spawn_cell.coordinate, dest ) is not None]
+            
+            for spawn_cell in free_corners:
+                # destinos a los que si hay ruta desde donde nace el auto
+                reachable = [dest for dest in self.destinations if a_star(self.road_graph, spawn_cell.coordinate, dest ) is not None]
 
-            # solo si hay al menos un destino alcanzable, se crea el auto
-            if reachable:
-                # elige un destino solo entre los alcanzables
-                destination = self.random.choice(reachable)
-                # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
-                Car(self, cell=spawn_cell, unique_id=str(self.next_car_id), destination = destination)
-                self.next_car_id += 1 # el siguiente auto recibira el num que le siga
-
+                # solo si hay al menos un destino alcanzable, se crea el auto
+                if reachable:
+                    # elige un destino solo entre los alcanzables
+                    destination = self.random.choice(reachable)
+                    # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
+                    Car(self, cell=spawn_cell, unique_id=str(self.next_car_id), destination = destination)
+                    self.next_car_id += 1 # el siguiente auto recibira el num que le siga
 
         positions_before = {  
             car: car.cell.coordinate  
