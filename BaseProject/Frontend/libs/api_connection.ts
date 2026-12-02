@@ -68,6 +68,9 @@ export async function initAgentsModel(): Promise<MapSize> {
     return { width: initData.width, height: initData.height }; 
 }
 
+// typescript table with the angle for each direction
+const angles = {"Up": 0, "Right": Math.PI /2, "Down": Math.PI, "Left": -Math.PI/2}
+
 /*
  * Retrieves the current positions of all agents from the agent server.
  */
@@ -94,6 +97,7 @@ export async function getAgents(
                     const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                     newAgent.id = agent.id;
                     newAgent.setPosition(agent.x, agent.y, agent.z);
+                    newAgent.transforms.rr.y = angles[agent.dir]; // busca en la tabla de arriba el ángulo de su direccion y lo guarda como la rotacion en Y del objeto
                     // Store the initial position
                     newAgent['oldPosArray'] = newAgent.posArray;
                     agents.push(newAgent);
@@ -111,11 +115,13 @@ export async function getAgents(
                         // Update the agent's position
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
+                        current_agent.transforms.rr.y = angles[agent.dir]; 
                     } else {
                         // if the agent is undefined, means that it was born during the simulation, so we create its 3d object
                         const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                         newAgent.id = agent.id;
                         newAgent.setPosition(agent.x, agent.y, agent.z);
+                        newAgent.transforms.rr.y = angles[agent.dir]; 
                         // Store the initial position
                         newAgent['oldPosArray'] = newAgent.posArray;
                         agents.push(newAgent);

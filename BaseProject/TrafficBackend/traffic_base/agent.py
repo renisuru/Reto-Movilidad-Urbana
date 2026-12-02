@@ -25,6 +25,15 @@ class Car(CellAgent):
         self.destination = destination
         self.path = a_star(self.model.road_graph, self.cell.coordinate, self.destination)
         self.N = 10
+        self.direction = None
+        self.update_direction()
+
+    def update_direction(self):
+        # buscamos entre los agentes de la celda el que sea road
+        for obj in self.cell.agents:
+            if isinstance(obj, Road):
+                # leemos la direccion del road
+                self.direction = obj.direction
 
     def move(self):
         """
@@ -43,6 +52,7 @@ class Car(CellAgent):
         next_coord = self.path.pop(0) # pop the next coordinate of the path
         self.cell = self.model.grid[next_coord] # move the car to that cell
         self.steps_taken += 1
+        self.update_direction()
 
         # OLD VERSION
         """
