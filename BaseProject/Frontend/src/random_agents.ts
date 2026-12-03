@@ -94,6 +94,7 @@ class APIConnectionScene extends Scene {
     trafficLightSources: Light3D[] = []; // Lista vacía donde se van guardando las fuentes de luz que se crean
     roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
     destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
+    roadMarks: Object3DProgram[] = []; // rayitas de carril que se dibujan en cada frame
     elapsed: number = 0;
     updatePending = false;  // Evita pedir otro paso mientras hay una consulta en curso.
     interpolateAgents = false;  // Se activa solo cuando se reciben posiciones nuevas.
@@ -192,6 +193,44 @@ class APIConnectionScene extends Scene {
     // Función para convertir las coordenadas de las calles en piezas del piso.
     async loadRoads(): Promise<void> {  // Carga el piso antes de que empiece la animación.
         const positions = await getRoads();
+        
+        // diccionario x,z -> direccion
+        // ayuda a preguntar si la celda de al lado es calle y hacia donde va
+        const roadDirections: Record<string, string> = {}; // crea diccionario vacio, indicandole a ts que las llaves son texto y los valores tambien
+        for (const {x, z, dir} of positions ) { // recorre todas las calles que mando el servidor sacando x, z y la dir nueva
+            roadDirections[`${x},${z}`] = dir; // guarda la direccion en la llave y se arma el texto, ej. roadDirections["5, 3"] = "Up"
+        }
+
+        // template para la raya, va a ser un cubo aplastado
+        const markGeometry = cubeFaceColors(0.5);
+        const markColors = markGeometry.a_color as {data: number[] };
+        const lineColor: [number, number, number, number] = [0.62, 0.65, 0.74, 1]; // gris claro
+        markColors.data = markColors.data.map((_, index) => lineColor[index % 4]);
+        this.addObject('road-mark', 'color', markGeometry, lineColor);
+
+        // ponemos una raya entre dos carriles vecinos que van en la misma dir
+        // solo se revisa 1 lado, derecha o arriba para no repetir rayas
+        for (const {x, z, dir } of positions) {
+            if (dir == 'Up' || dir == 'Down') {
+                // en calle vertical -> si la celda de la derecha va en el mismo sentido??
+                if (roadDirections[`${x + 1},${z}`] === dir) {
+                    const mark = this.duplicateObject(`lane-${x}-${z}`, 'road-mark');
+                    mark.setPosition(x + 0.5, 0.51, z); // borde entre x y x+1
+                    mark.transforms.s = { x: 0.06, y: 0.02, z: 0.45 }; // delgada en x, larga en z, no entiendo como q delgada en x larga en z???
+                    this.roadMarks.push(mark);
+                }
+
+            } else {
+                // en calle horizontal -> si la celda de arriba va igual??
+                if (roadDirections[`${x},${z + 1}`] === dir) {
+                    const mark = this.duplicateObject(`lane-${x}-${z}`, 'road-mark');
+                    mark.setPosition(x, 0.51, z + 0.5); // borde entre z y z+1
+                    mark.transforms.s = { x: 0.45, y: 0.02, z: 0.06 }; // larga en x, delgada en z
+                    this.roadMarks.push(mark);
+                }
+            }
+        }
+
         const geometry = cubeFaceColors(0.5);
         const colors = geometry.a_color as { data: number[] };  //Colores que el shader lee por vértice.
         const asphalt: [number, number, number, number] = [0.24, 0.26, 0.29, 1];  // Gris: rojo, verde, azul y opacidad.
@@ -256,8 +295,8 @@ class APIConnectionScene extends Scene {
             u_world: transforms,
             u_worldViewProjection: wvpMat,
             u_worldInverseTransform: normalMat,
-            u_specularStrength: geometryName === carGeometryName ? 1.35 : 0,
-            u_shininess: 3,
+            u_specularStrength: geometryName === carGeometryName ? 0.4 : 0,
+            u_shininess: 24,
         }
 
         this.drawObject(geometryName, uniforms); 
@@ -362,6 +401,11 @@ class APIConnectionScene extends Scene {
     private renderRoads(viewProjectionMatrix: Mat4): void {
         for (const road of this.roads) {
             this.prepareObject(road, viewProjectionMatrix, 'road');  // Aplica la posición de esta pieza y dibuja la geometría.
+        }
+
+        // rayas de carril
+        for (const mark of this.roadMarks) {
+            this.prepareObject(mark, viewProjectionMatrix, 'road-mark');
         }
     }
 

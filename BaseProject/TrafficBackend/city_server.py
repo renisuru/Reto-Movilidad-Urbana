@@ -149,16 +149,20 @@ def _get_map_positions(agent_type):  # Recibe la clase de agente que debe buscar
                 position = {"id": str(agent.unique_id), "x": x, "y": 1, "z": z}  # Guarda el ID como texto y fija la altura Y en 1.
                 if isinstance(agent, Traffic_Light):  # Si el agente es semáforo
                     position["state"] = agent.state  # True es verde y False es rojo.
+
+                if isinstance(agent, Road): # si el agente es calle
+                    position["dir"] = agent.direction # sentido de la calle, up/down/left/right, para las rayas del carril
                 positions.append(position)
 
     return jsonify({"positions": positions})  # Envía la lista completa después de recorrer el mapa.
+
 
 
 # Posiciones de las calles
 @app.route("/getRoads", methods=["GET"])
 @cross_origin()
 def getRoads():
-    return _get_map_positions(Road)
+    return _get_map_positions(Road) # le pide a la funcion get_map_positions todas las roads
 
 
 # Posiciones de los destinos
