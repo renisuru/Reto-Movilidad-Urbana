@@ -1,50 +1,50 @@
 # reference: https://mesa.readthedocs.io/stable/tutorials/4_adding_space.html
 
 import numpy as np
-import matplotlib.pyplot as plt # en lugar de seaborn como en el tutorial
+import matplotlib.pyplot as plt # Use Matplotlib in place of Seaborn from the tutorial.
 from traffic_base.model import CityModel
 from traffic_base.agent import Car
-import os # para leer la variable CITY_MAP de la terminal
+import os # Read CITY_MAP from the environment.
 
-# leemos el mapa a usar
+# Read the selected map.
 MAP = os.environ.get("CITY_MAP", "2025_base.txt")
 STEPS = 1000
 
-# creamos modelo con el mapa
+# Create the model with the selected map.
 model = CityModel(map_path=MAP)
 
-# arreglo con numpy del tamaño del grid lleno de ceros
-# hoja de conteo, una casilla por celda
+# Create a grid-sized NumPy array filled with zeros.
+# Keep one counter per cell.
 heat = np.zeros((model.width, model.height))
 
-# corremos la simulacion y en cada step contamos los autos de cada celda
+# Run the simulation and count cars in each cell at every step.
 for _ in range(STEPS):
-    if not model.running: # ya termino la simulacion?
-        break # si si, salimos del loop
-    model.step() # si no, avanza un step
+    if not model.running: # Check whether the simulation has ended.
+        break # Stop the loop if it has ended.
+    model.step() # Otherwise, advance one step.
 
     for cell in model.grid.all_cells: # contamos
-        heat[cell.coordinate] +=  sum(isinstance(obj, Car) for obj in cell.agents) # para cada obj en la celda es car? se suman los que si
+        heat[cell.coordinate] +=  sum(isinstance(obj, Car) for obj in cell.agents) # Count the Car agents in the cell.
 
 print(heat.sum(), heat.max())
 
 # Graficamos usando pyplot
-plt.figure(figsize=(8, 8)) # tamaño del mapa de calor 8x8
-plt.title(f"Traffic Heatmap ({MAP})")# titulo con el nombre del mapa
-plt.imshow(heat.T, cmap="hot") # sin origin lower, pone la y=0 arriba para que sea igual que webgl
+plt.figure(figsize=(8, 8)) # Set the heatmap figure size to 8 by 8 inches.
+plt.title(f"Traffic Heatmap ({MAP})")# Use the map name as the figure title.
+plt.imshow(heat.T, cmap="hot") # The default origin places Y = 0 at the top.
 plt.colorbar(label="Car steps per cell")
 plt.xlabel("x")
 plt.ylabel("y")
 name = MAP.replace(".txt", "")
-plt.savefig(f"heatmap_{name}.png", dpi=150, bbox_inches="tight") # bbox_inches ajusta el mapa al contenido
+plt.savefig(f"heatmap_{name}.png", dpi=150, bbox_inches="tight") # Fit the output bounds to its contents.
 plt.show()
 
-# para correr:
+# Run from the terminal:
 # python heatmap.py
 # CITY_MAP=2023_base.txt python heatmap.py
 
-# negro -> 0, nunca hubo un auto ahí, son los edificios o calles sin uso
-# rojo oscuro -> 50-150, calle normal: los autos pasan y siguen
-# rojo -> 200, empiezan a acumularse los autos
-# naranja / amarillo -> 300-400 tráfico frecuente
-# blanco -> 580, la celda mas ocupada de todo el mapa
+# Black -> 0. Buildings or roads that no car visited.
+# Dark red -> 50–150. Normal road traffic.
+# Red -> 200. Cars begin to accumulate.
+# Orange or yellow -> 300–400. Frequent traffic.
+# White -> 580. The busiest cell on this map.

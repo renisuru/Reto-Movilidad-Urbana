@@ -6,7 +6,7 @@ in vec3 v_normal;
 in vec3 v_surfaceToLight;
 in vec3 v_surfaceToView;
 
-in vec3 v_surfaceWorldPosition; // la entrada que recibe lo que se manda en el vs, la posicion en el mundo
+in vec3 v_surfaceWorldPosition; // World-space surface position received from the vertex shader.
 
 uniform vec3 u_ambientLight;
 uniform vec3 u_diffuseLight;
@@ -16,8 +16,8 @@ uniform float u_shininess;
 
 const int NUM_TRAFFIC_LIGHTS = 100; 
 
-uniform vec3 u_trafficLightPosition[NUM_TRAFFIC_LIGHTS]; // arreglo de posiciones
-uniform vec3 u_trafficLightColor[NUM_TRAFFIC_LIGHTS]; // arreglo de colores
+uniform vec3 u_trafficLightPosition[NUM_TRAFFIC_LIGHTS]; // Traffic signal position array.
+uniform vec3 u_trafficLightColor[NUM_TRAFFIC_LIGHTS]; // Traffic signal color array.
 
 // attenuation values for the light (ref. TC2008B)
 uniform float u_constant;
@@ -27,30 +27,30 @@ uniform float u_quadratic;
 out vec4 outColor;
 
 void main() {
-    // Reutilizado de solution_fs_phong.glsl: normalización y términos ambiental y difuso de Lambert.
+    // Reused from solution_fs_phong.glsl: normalization, ambient light, and Lambertian diffuse lighting.
     vec3 normal = normalize(v_normal);
     vec3 towardLight = normalize(v_surfaceToLight);
     vec3 ambient = v_color.rgb * u_ambientLight;
     float facingLight = max(dot(normal, towardLight), 0.0);
     vec3 diffuse = v_color.rgb * u_diffuseLight * facingLight;
 
-    // for loop que suma la luz de cada semáforo, la luz es más fuerte entre mas cerca este
+    // Accumulate light from each traffic signal. Signals closer to the surface contribute more.
     for (int i = 0; i < NUM_TRAFFIC_LIGHTS; i++) {
 
-        // flecha de la superficie hacia el semaforo i, donde esta el semaforo - donde esta este pixel
-        // fuente de luz puntual: la direccion hacia la luz varia desde cada punto de la superficie
+        // Vector from this surface point to traffic signal i.
+        // For a point light, the direction to the light varies across the surface.
         vec3 toTrafficLight = u_trafficLightPosition[i] - v_surfaceWorldPosition;
 
-        // attenuacion: entre más lejos menos luz
-        // distance = largo de la flecha
+        // Attenuation reduces the light intensity with distance.
+        // Distance is the length of this vector.
         // att = 1 / (k_c + k_l * d + k_q * d^2)
         float distance = length(toTrafficLight);
         float attenuation = 1.0 / (u_constant + u_linear * distance + u_quadratic * (distance * distance));
 
-        // difusa de lambert: que tanto mira la cara hacia el semaforo, esto hace que las caras que miran hacia el semaforo reciben más luz que las que le dan la espalda
+        // Lambertian diffuse lighting gives more light to faces pointed toward the signal.
         float diffuseTrafficLight = max(dot(normal, normalize(toTrafficLight)), 0.0);
 
-        // se suma a la difusa del sol
+        // Add this contribution to the sun's diffuse light.
         diffuse += (diffuseTrafficLight * v_color.rgb * u_trafficLightColor[i]) * attenuation;
 
         // toon shading
@@ -59,8 +59,8 @@ void main() {
         // diffuse += v_color.rgb * u_trafficLightColor[i] * toonLight; // ref fs_phong_cell.glsl
 
     }
-    // Reutilizado de Phong: compara el rayo reflejado con la vista y eleva el resultado a la potencia del brillo.
-    // Adaptación del proyecto: la intensidad especular se activa solo en los autos.
+    // Reused from Phong: compare the reflected light vector with the view vector and raise the result to the shininess exponent.
+    // Project adaptation: only cars receive specular highlights.
     vec3 specular = vec3(0.0);
     if (u_specularStrength > 0.0 && facingLight > 0.0) {
         vec3 towardView = normalize(v_surfaceToView);
@@ -69,6 +69,6 @@ void main() {
         specular = u_specularLight * u_specularStrength * pow(alignment, u_shininess);
     }
 
-    // Reutilizado de Phong: suma las tres contribuciones. Se conserva la opacidad del modelo.
+    // Reused from Phong: combine the three lighting contributions and preserve the model's opacity.
     outColor = vec4(min(ambient + diffuse + specular, 1.0), v_color.a);
 }

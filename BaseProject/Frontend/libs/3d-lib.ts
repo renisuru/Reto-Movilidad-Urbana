@@ -180,12 +180,12 @@ export class M4 {
         ]);
     }
 
-    // ciclo X -> Y -> Z -> X, en cada rotacion el "primero" que gira es el que sigue al eje
+    // Rotation follows the cycle X -> Y -> Z -> X. The first axis in each pair follows the rotation axis in that cycle.
     // rotX: Y,Z 
     // rotY: Z,X
     // rotZ: X,Y
-    // por eso en rotY los signos de s se ven al reves
-    static rotationX(angleRadians: number): Mat4 { // pollo rostizado
+    // This is why the sine terms in the Y rotation appear with opposite signs.
+    static rotationX(angleRadians: number): Mat4 { // Rotation around the vertical axis.
         let c = Math.cos(angleRadians); // x -> (c, s)
         let s = Math.sin(angleRadians); // y -> (-s, c)
         return new Float32Array([
@@ -196,7 +196,7 @@ export class M4 {
         ]);
     }
 
-    static rotationY(angleRadians: number): Mat4 { // trompo de pastor
+    static rotationY(angleRadians: number): Mat4 { // Rotation around the Y axis, like a spinning top.
         let c = Math.cos(angleRadians);
         let s = Math.sin(angleRadians);
         return new Float32Array([
@@ -207,7 +207,7 @@ export class M4 {
         ]);
     }
 
-    static rotationZ(angleRadians: number): Mat4 { // manecillas del reloj
+    static rotationZ(angleRadians: number): Mat4 { // Rotation around the Z axis, like clock hands.
         let c = Math.cos(angleRadians);
         let s = Math.sin(angleRadians);
         return new Float32Array([

@@ -1,4 +1,4 @@
-# TC2008B. Sistemas Multiagentes y Gráficas Computacionales
+# TC2008B. Multi-Agent Systems and Computer Graphics
 # Python flask server to interact with webGL.
 # Octavio Navarro. 2024
 

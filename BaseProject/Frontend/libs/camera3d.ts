@@ -15,8 +15,8 @@ import { V3, M4, type Vec3, type Mat4 } from '../libs/3d-lib.js';
 import { VecXYZ } from '../libs/vecXYZ.js';
 
 export class Camera3D {
-    private static readonly verticalFov = Math.PI / 3;  // Encuadre y proyección
-    private maxZoomDistance = 50;  // Límite de distancia
+    private static readonly verticalFov = Math.PI / 3;  // Framing and projection.
+    private maxZoomDistance = 50;  // Distance limit.
     id: number;
     position: VecXYZ;
     target: VecXYZ;
@@ -73,24 +73,24 @@ export class Camera3D {
         this.keysPressed = {};
     }
 
-    // Centrar la cámara
+    // Center the camera.
     frameMap(width: number, height: number, aspect: number): void {  
-        this.target = { x: (width - 1) / 2, y: 1, z: (height - 1) / 2 };  // Centro del mapa
+        this.target = { x: (width - 1) / 2, y: 1, z: (height - 1) / 2 };  // Center of the map.
         this.panOffset = [0, 0, 0]; 
-        const verticalHalfFov = Camera3D.verticalFov / 2;  // Ángulo desde el centro hasta el borde vertical.
-        const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);  // Ángulo desde el centro hacia los lados.
-        const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);  // Ángulo más estrecho para cubrir ambos ejes.
-        const radius = Math.hypot(width / 2, height / 2, 1);  // Radio que cubre el tablero y la altura de los edificios
-        this.distance = Math.max(10, 1.12 * radius / Math.sin(limitingHalfFov));  // Distancia con margen alrededor del tablero.
-        this.maxZoomDistance = Math.max(50, this.distance * 2);  // Adapta el límite de zoom a mapas grandes o ventanas estrechas.
+        const verticalHalfFov = Camera3D.verticalFov / 2;  // Angle from the center to the top or bottom edge.
+        const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);  // Angle from the center to either side edge.
+        const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);  // Use the narrower angle so both axes fit.
+        const radius = Math.hypot(width / 2, height / 2, 1);  // Radius that covers the board and building height.
+        this.distance = Math.max(10, 1.12 * radius / Math.sin(limitingHalfFov));  // Leave a margin around the board.
+        this.maxZoomDistance = Math.max(50, this.distance * 2);  // Allow more zoom distance for large maps or narrow windows.
     }  
 
     setupViewProjection(gl: WebGL2RenderingContext): Mat4 {
-        const aspect = Math.max(gl.canvas.width, 1) / Math.max(gl.canvas.height, 1);  // Proporción real del mapa
+        const aspect = Math.max(gl.canvas.width, 1) / Math.max(gl.canvas.height, 1);  // Canvas aspect ratio.
 
         // Matrices for the world view
-        const far = Math.max(200, this.distance + this.maxZoomDistance);  // Evita recortar el mapa cuando la cámara debe alejarse.
-        const projectionMatrix = M4.perspective(Camera3D.verticalFov, aspect, 1, far);  //Ángulo del encuadre
+        const far = Math.max(200, this.distance + this.maxZoomDistance);  // Keep the map within the far clipping plane when the camera zooms out.
+        const projectionMatrix = M4.perspective(Camera3D.verticalFov, aspect, 1, far);  // Camera field of view.
 
         const cameraPosition: Vec3 = this.posArray;
         const target: Vec3 = this.targetArray;
@@ -139,7 +139,7 @@ export class Camera3D {
         this.azimuth += deltaAzimuth * this.rotationSpeed;
         this.elevation += deltaElevation * this.rotationSpeed;
 
-        // Limitar la elevación según los nuevos límites
+        // Clamp the elevation to the current limits.
         this.elevation = Math.max(this.minElevation, Math.min(this.maxElevation, this.elevation));
     }
 

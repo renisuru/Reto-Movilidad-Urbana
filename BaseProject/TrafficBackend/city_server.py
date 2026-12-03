@@ -1,11 +1,11 @@
-# TC2008B. Sistemas Multiagentes y Gráficas Computacionales
+# TC2008B. Multi-Agent Systems and Computer Graphics
 # Python flask server to interact with webGL.
 # Octavio Navarro. 2024
 
-import csv  # Para escribir las métricas en formato CSV.
-import io  # Permite crear el CSV en memoria al descargarlo.
+import csv  # Write simulation metrics as CSV.
+import io  # Build the CSV in memory for download.
 import os
-from flask import Flask, Response, request, jsonify  # Response permite devolver un archivo CSV.
+from flask import Flask, Response, request, jsonify  # Use Response to send the CSV file.
 from flask_cors import CORS, cross_origin
 from traffic_base.agent import Car, Destination, Obstacle, Road, Traffic_Light
 from traffic_base.model import CityModel
@@ -16,7 +16,7 @@ currentStep = 0
 
 # This application will be used to interact with WebGL
 app = Flask("Traffic example")
-# Lee la variable de entorno CITY_MAP al arrancar y usa 2025_base.txt si no está definida.
+# Read CITY_MAP at startup, defaulting to 2025_base.txt.
 app.config["CITY_MAP"] = os.environ.get("CITY_MAP", "2025_base.txt")
 cors = CORS(app, origins=["http://localhost"])
 
@@ -32,29 +32,29 @@ def initModel():
 
     if request.method == "POST":
         try:
-            # Lee NAgents del JSON e intenta convertirlo a entero
+            # Read NAgents from the JSON payload and convert it to an integer.
             requested_agents = int((request.get_json(silent=True) or {}).get("NAgents"))
-            # Detecta si la cantidad de autos es negativa y manda msj de error
+            # Reject negative car counts.
             if requested_agents < 0:
                 raise ValueError("NAgents must be nonnegative")
-        # Otro msj de error si hay problemas al leer algo
+        # Return an error if the provided count cannot be read.
         except (AttributeError, OverflowError, TypeError, ValueError):
             return jsonify({"message": "NAgents must be a nonnegative integer"}), 400
 
-    # Un try para intentar cargar el mapa antes de reemplazar la simulación que ya está activa
+    # Load the map before replacing the active simulation.
     try:
-        # Crea un modelo con los autos y el mapa 
+        # Create a model with the requested cars and map.
         model = CityModel(requested_agents, map_path=app.config["CITY_MAP"])
-    except (OSError, ValueError) as error: # Captura errores de lectura del archivo o del mapa.
-        app.logger.error("Cannot initialize city map: %s", error) # Causa del problema
+    except (OSError, ValueError) as error: # Handle file and map validation errors.
+        app.logger.error("Cannot initialize city map: %s", error) # Log the cause of the failure.
         return jsonify({"message": "Cannot load CITY_MAP. Check the server log."}), 500
 
-    cityModel = model #Si todo carga bn, publica nuevo modelo activo
+    cityModel = model # Publish the newly loaded model as the active simulation.
     number_agents = requested_agents
-    currentStep = 0  # Nueva simulación = Reinicia el contador de pasos
+    currentStep = 0  # Reset the step counter for the new simulation.
     return jsonify(
        
-        {  # Abre el diccionario que Flask convertirá a una respuesta JSON.
+        {  # Build the dictionary that Flask returns as JSON.
             "message": f"Model initialized. Size: {model.width}x{model.height}",
             "map": model.map_path.name,
             "width": model.width,
@@ -135,66 +135,66 @@ def getObstacles():
             return jsonify({"message": "Error with obstacle positions"}), 500
 
 
-# Propósito: reunir las posiciones del tipo de agente solicitado y devolverlas en JSON.
-def _get_map_positions(agent_type):  # Recibe la clase de agente que debe buscar.
+# Collect the positions of the requested agent type and return them as JSON.
+def _get_map_positions(agent_type):  # Accept the agent class to look for.
     model = cityModel
     if model is None:
         return jsonify({"message": "Initialize the model with /init first."}), 409
 
-    positions = []  #Lista donde se guardarán los resultados.
+    positions = []  # Collect the matching positions.
     for cell in model.grid:
-        x, z = cell.coordinate  # Usa la segunda coordenada de Mesa como Z en WebGL.
-        for agent in cell.agents:  # Agentes presentes en la celda.
-            if isinstance(agent, agent_type):  # Selecciona solo los agentes de la clase solicitada.
-                position = {"id": str(agent.unique_id), "x": x, "y": 1, "z": z}  # Guarda el ID como texto y fija la altura Y en 1.
-                if isinstance(agent, Traffic_Light):  # Si el agente es semáforo
-                    position["state"] = agent.state  # True es verde y False es rojo.
+        x, z = cell.coordinate  # Use the second Mesa coordinate as Z in WebGL.
+        for agent in cell.agents:  # Inspect the agents in the cell.
+            if isinstance(agent, agent_type):  # Select agents of the requested class.
+                position = {"id": str(agent.unique_id), "x": x, "y": 1, "z": z}  # Store the ID as text and set the Y coordinate to 1.
+                if isinstance(agent, Traffic_Light):  # Add the state for traffic signals.
+                    position["state"] = agent.state  # True means green and False means red.
 
-                if isinstance(agent, Road): # si el agente es calle
-                    position["dir"] = agent.direction # sentido de la calle, up/down/left/right, para las rayas del carril
+                if isinstance(agent, Road): # Add the direction for road agents.
+                    position["dir"] = agent.direction # Send the road heading for drawing lane markings.
                 positions.append(position)
 
-    return jsonify({"positions": positions})  # Envía la lista completa después de recorrer el mapa.
+    return jsonify({"positions": positions})  # Return the complete list after scanning the map.
 
 
 
-# Posiciones de las calles
+# Road positions.
 @app.route("/getRoads", methods=["GET"])
 @cross_origin()
 def getRoads():
-    return _get_map_positions(Road) # le pide a la funcion get_map_positions todas las roads
+    return _get_map_positions(Road) # Return the positions of all Road agents.
 
 
-# Posiciones de los destinos
+# Destination positions.
 @app.route("/getDestinations", methods=["GET"])
 @cross_origin()
 def getDestinations():
     return _get_map_positions(Destination)
 
 
-# Posiciones y los colores actuales de los semáforos.
+# Traffic signal positions and current colors.
 @app.route("/getTrafficLights", methods=["GET"])
 @cross_origin()
 def getTrafficLights():
     return _get_map_positions(Traffic_Light)
 
 
-# Métricas en csv
+# CSV metrics.
 @app.route("/getMetricsCsv", methods=["GET"])  
 @cross_origin() 
 def getMetricsCsv():  
     model = cityModel 
     if model is None: 
         return jsonify({"message": "Initialize the model with /init first."}), 409 
-    output = io.StringIO(newline="")  # Abre un archivo de texto en memoria.
+    output = io.StringIO(newline="")  # Open an in-memory text stream.
     fields = ("step", "arrived_cars", "average_trip_steps", "stopped_cars", "recalculations", "spawned_cars", "active_cars")  
-    writer = csv.DictWriter(output, fieldnames=fields)  # Diccionario = fila del csv
+    writer = csv.DictWriter(output, fieldnames=fields)  # Each dictionary represents a CSV row.
     writer.writeheader()  
     writer.writerows(model.metrics)  
     return Response(  
         output.getvalue(),  
         mimetype="text/csv", 
-        headers={"Content-Disposition": "attachment; filename=traffic_metrics.csv"},  # Sugiere un nombre para guardar el archivo.
+        headers={"Content-Disposition": "attachment; filename=traffic_metrics.csv"},  # Suggest a filename for the download.
     )  
 
 
@@ -219,7 +219,7 @@ def updateModel():
                 {
                     "message": f"Model updated to step {currentStep}.",
                     "currentStep": currentStep,
-                    "metrics": cityModel.metrics[-1],  # Envía al panel la misma fila que se guarda para el CSV.
+                    "metrics": cityModel.metrics[-1],  # Send the panel the same row that is stored for the CSV.
                 }
             )
         except Exception as e:

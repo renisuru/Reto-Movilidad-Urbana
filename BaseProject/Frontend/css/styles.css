@@ -45,7 +45,7 @@ body {
   font-size: 0.8em;
 }
 
-/* Fuente local de bloques para el título del juego. */
+/* Local pixel font for the game title. */
 @font-face {
   font-family: "Traffic Pixel";
   src: url("../assets/fonts/traffic-pixel.ttf") format("truetype");
@@ -93,7 +93,7 @@ canvas {
   background-color: #379ed9;
 
   background:
-    /* Sol pixelado en la esquina superior izquierda. */
+    /* Pixel-art sun in the upper-left corner. */
     linear-gradient(#fff, #fff) calc(var(--sun-x) + 18px) calc(var(--sun-y) + 15px) / 12px 6px no-repeat,
     var(--sun-core) calc(var(--sun-x) + 16px) calc(var(--sun-y) + 11px) / 24px 34px no-repeat,
     var(--sun-core) calc(var(--sun-x) + 11px) calc(var(--sun-y) + 16px) / 34px 24px no-repeat,
@@ -105,9 +105,9 @@ canvas {
     var(--sun-ray) calc(var(--sun-x) + 45px) calc(var(--sun-y) + 7px) / 4px 4px no-repeat,
     var(--sun-ray) calc(var(--sun-x) + 7px) calc(var(--sun-y) + 45px) / 4px 4px no-repeat,
     var(--sun-ray) calc(var(--sun-x) + 45px) calc(var(--sun-y) + 45px) / 4px 4px no-repeat,
-    /* Halo cálido detrás de los rayos, con bordes suaves sobre el agua. */
+    /* Warm glow behind the rays with soft edges over the water. */
     radial-gradient(circle, #fff8ba 0%, #ffdb71e0 26%, #ffdb7170 46%, transparent 71%) calc(var(--sun-x) - 37px) calc(var(--sun-y) - 37px) / 130px 130px no-repeat,
-    /* Islas distribuidas a distintas alturas y con espacio entre las vecinas. */
+    /* Space the islands apart at different heights. */
     var(--island-small) 18% 21% / var(--island-size) auto no-repeat,
     var(--island-small) 35% 87% / var(--island-size) auto no-repeat,
     var(--island-small) 63% 81% / var(--island-size) auto no-repeat,
@@ -202,7 +202,7 @@ canvas {
     margin: 10px;
 }
 
-/* Panel flotante de métricas. No ocupa espacio en la cuadrícula. */
+/* Floating metrics panel outside the grid layout. */
 .metrics-panel {
     --arcade-ink: #24372b;
     --arcade-paper: #fff4cb;
