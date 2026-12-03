@@ -31,7 +31,7 @@ print(heat.sum(), heat.max())
 # Graficamos usando pyplot
 plt.figure(figsize=(8, 8)) # tamaño del mapa de calor 8x8
 plt.title(f"Traffic Heatmap ({MAP})")# titulo con el nombre del mapa
-plt.imshow(heat.T, origin="lower", cmap="hot")
+plt.imshow(heat.T, cmap="hot")
 plt.colorbar(label="Car steps per cell")
 plt.xlabel("x")
 plt.ylabel("y")
