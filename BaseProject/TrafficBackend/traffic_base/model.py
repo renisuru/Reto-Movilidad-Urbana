@@ -49,6 +49,8 @@ class CityModel(Model):
             [self.width, self.height], capacity=100, torus=False
         )
         self.num_agents = N
+        self.spawn_interval = 10
+        self.last_spawn_step = 0
         self.next_car_id = 1000 # ID que recibirá el proximo auto que nazca, lleva self. para que el modelo lo recuerde entre steps
         self.traffic_lights = []
         #MÉTRICAS
@@ -195,8 +197,9 @@ class CityModel(Model):
         for group in self.signal_groups: 
             apply_signal_phase(group, self.steps) #Las luces se deben actualizar antes de mover a los autos
 
-        # cada 10 pasos, intentar agregar un nuevo auto
-        if self.steps % 10 == 0:
+        # Cuenta desde el último intento para que el intervalo pueda cambiar durante la corrida.
+        if self.steps - self.last_spawn_step >= self.spawn_interval:
+            self.last_spawn_step = self.steps
 
             # las 4 esquinas del mapa
             # esquina inferior izq, esquina inferior der, esquina superior izq, esquina superior der

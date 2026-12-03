@@ -204,6 +204,13 @@ def getMetricsCsv():
 def updateModel():
     global currentStep, cityModel
     if request.method == "GET":
+        if "spawnInterval" in request.args:
+            interval = request.args.get("spawnInterval", type=int)
+            if interval is None or not 1 <= interval <= 60:
+                return jsonify({"message": "spawnInterval must be an integer between 1 and 60"}), 400
+            if cityModel is None:
+                return jsonify({"message": "Initialize the model with /init first."}), 409
+            cityModel.spawn_interval = interval
         try:
             # Update the model and return a message to WebGL saying that the model was updated successfully
             cityModel.step()
