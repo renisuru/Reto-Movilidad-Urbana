@@ -18,11 +18,12 @@ import * as twgl from 'twgl-base.js';
 import GUI from 'lil-gui';
 import { M4, V3, type Mat4, type Vec3 } from '../libs/3d-lib';
 import { Scene } from '../libs/scene_multi_shader.js';
-import { randomColor } from '../libs/color.ts';
+import { randomColor, type Color } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
 import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
 import { ObjLoader } from '../libs/obj_loader.ts'; 
+import { Light3D } from '../libs/light3d.ts';
 
 //LÍNEAS PRUEBA
 import carObj from '../assets/models/traffic-car.obj?raw';  // Geometría como texto.
@@ -90,6 +91,7 @@ class APIConnectionScene extends Scene {
     mapSize: MapSize;  
     object: Object3DProgram;
     trafficLights?: TrafficLightPosition[];
+    trafficLightSources: Light3D[] = []; // Lista vacía donde se van guardando las fuentes de luz que se crean
     roads: Object3DProgram[] = [];  // Guarda las piezas del piso que se dibujan en cada fotograma.
     destinations: Object3DProgram[] = [];  // Guarda los destinos que se dibujan en cada fotograma.
     elapsed: number = 0;
@@ -154,6 +156,37 @@ class APIConnectionScene extends Scene {
     async refreshTrafficLights(): Promise<void> {
         const positions = await getTrafficLights();  // Lee paso actual.
         if (positions !== undefined) this.trafficLights = positions;
+
+        // colores de las luces
+        const red: Color = [1.0, 0.1, 0.1, 1.0];
+        const green: Color = [0.1, 1.0, 0.2, 1.0];
+        
+        // si todavía no hay luces creadas, es decir la lista esta vacia y el servidor ya tiene semaforos
+        if (this.trafficLightSources.length === 0 && this.trafficLights) {
+            for (let i = 0; i < this.trafficLights.length; i++) { 
+                const x = this.trafficLights[i].x; // los 4 datos del semaforo i 
+                const y = this.trafficLights[i].y;
+                const z = this.trafficLights[i].z;
+                const state = this.trafficLights[i].state;
+                const color = state ? green : red; // si state es true -> green, si state es false -> red
+                const light = new Light3D(
+                    i, // id, indice de la vuelta del for
+                    [x + 0.32, y + 0.77, z + 0.32], // position
+                    [0,0,0,1], // ambient
+                    color, // diffuse
+                    color, // specular
+                );
+                this.trafficLightSources.push(light); // la guarda en la lista de la escena
+            }
+        }
+
+        // en cada update cambiar el color de la luz segun su semaforo
+        // recorre las luces ya creadas y le pone a cada una el color del estado nuevo de su semaforo
+        // i -> semaforo i
+        for (let i = 0; i < this.trafficLightSources.length; i++){
+            const state = this.trafficLights![i].state; // se cambia al estado nuevo del semaforo en i
+            this.trafficLightSources[i].setColor(state ? green : red);
+        }
     }
 
     // Función para convertir las coordenadas de las calles en piezas del piso.
@@ -248,6 +281,21 @@ class APIConnectionScene extends Scene {
 
         this.camera.checkKeys();  // Aplica el movimiento antes de enviar la posición al shader.
 
+        // luces de los semaforos
+        // ref 05_multiple_lights.ts repo
+        const NUM_TRAFFIC_LIGHTS = 100; 
+        let trafficLightPositions: number[] = [];
+        let trafficLightColors: number[] = [];
+        for (const light of this.trafficLightSources) {
+            trafficLightPositions = trafficLightPositions.concat(...light.posArray);
+            trafficLightColors = trafficLightColors.concat(...light.diffuse.slice(0, 3)); // solo 3 por que usamos vec3, y no agregamos specular ya que no queremos brillo
+        }
+
+        // rellenamos con luces negras hasta llegar a 100 ya que el shader siempre lee 100 luces, las que no existen van en negro para que no se vean y de 0 
+        while (trafficLightPositions.length < NUM_TRAFFIC_LIGHTS * 3) {
+            trafficLightPositions.push(0, 0, 0);
+            trafficLightColors.push(0, 0, 0);
+        }
       
         const mapSpan = Math.max(this.mapSize.width, this.mapSize.height);
         const globalUniforms = {
@@ -260,6 +308,14 @@ class APIConnectionScene extends Scene {
             u_ambientLight: [0.52, 0.52, 0.52],
             u_diffuseLight: [0.48, 0.48, 0.48],
             u_specularLight: [1.0, 0.94, 0.78],
+
+            // luces de los semaforos, es lo que espera el fragment shader, mismos nombres que sus uniforms
+            u_trafficLightPosition: trafficLightPositions,
+            u_trafficLightColor: trafficLightColors,
+            // valores probados al tanteo
+            u_constant: 1.0, // kc -> brillo pegado al semaforo
+            u_linear: 0.22, // kl -> modifica el radio de luz alrededor, para que sea mas chico o grande
+            u_quadratic: 0.20, // kq -> apaga la luz rapido a lo lejos, evita que llegue a otros cruces
         }
       
         for (const [_name, program] of this.programs) {
