@@ -105,6 +105,7 @@ class Car(CellAgent):
             new_route = a_star(self.model.road_graph, self.cell.coordinate, self.destination, penalty=self.view_penalty()) # pedimos una ruta nueva desde donde esta ahora, self.view_penalty ejecuta el metodo y le pasa a a_star el diccionario
             if new_route is not None: # si se encontro una nueva ruta, 
                 print(self.unique_id, "recalcula", self.cell.coordinate, "cambia?:", new_route != self.path)
+                self.model.recalculations += 1 # metrica -> un recalculo mas
                 self.path = new_route # el camino se reemplaza con la nueva ruta
             self.wait_counter = 0 # reiniciamos contador
 

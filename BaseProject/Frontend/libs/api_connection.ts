@@ -22,6 +22,7 @@ export type TrafficMetrics = {
     arrived_cars: number;  // Llegadas acumuladas.
     average_trip_steps: number | null;  // Promedio de los viajes completados, si los hay.
     stopped_cars: number;  // Autos que se quedaron en su celda durante este paso.
+    recalculations: number; // Recalculos de ruta acumulados
 };
 
 // Initialize arrays to store agents and obstacles
