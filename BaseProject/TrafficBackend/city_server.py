@@ -187,7 +187,7 @@ def getMetricsCsv():
     if model is None: 
         return jsonify({"message": "Initialize the model with /init first."}), 409 
     output = io.StringIO(newline="")  # Abre un archivo de texto en memoria.
-    fields = ("step", "arrived_cars", "average_trip_steps", "stopped_cars")  
+    fields = ("step", "arrived_cars", "average_trip_steps", "stopped_cars", "recalculations", "spawned_cars", "active_cars")  
     writer = csv.DictWriter(output, fieldnames=fields)  # Diccionario = fila del csv
     writer.writeheader()  
     writer.writerows(model.metrics)  
