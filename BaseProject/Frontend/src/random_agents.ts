@@ -66,6 +66,7 @@ function showTrafficMetrics(metrics: TrafficMetrics): void {
         'metric-arrivals': metricNumber.format(metrics.arrived_cars),  // Llegadas acumuladas.
         'metric-average': metrics.average_trip_steps === null ? '—' : metricNumber.format(metrics.average_trip_steps),  
         'metric-stopped': metricNumber.format(metrics.stopped_cars),  // Detenciones de este paso.
+        'metric-recalculations': metricNumber.format(metrics.recalculations), // recalculos acumulados
     };  
     for (const [id, value] of Object.entries(values)) {  // Recorre los indicadores del panel.
         const element = document.getElementById(id);  // Busca el indicador correspondiente.

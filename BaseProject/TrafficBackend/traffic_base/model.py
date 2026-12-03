@@ -56,11 +56,15 @@ class CityModel(Model):
         #MÉTRICAS
         self.arrived_cars = 0  # de autos que ya completaron su viaje.
         self.total_trip_steps = 0  # Duración de los viajes completados (acumulada)
+        self.recalculations = 0 # numéro de autos que recalcularon su ruta
+        self.spawned_cars = 0 # autos generados en total
+        self.active_cars = 0 # autos en la simulación en este paso
         self.metrics = []  # 1 fila csv = 1 step
         # 'Qué va a guardar'
         road_directions = {} # dirección de cada calle usando su coordenada como llave.
         light_positions = set() # coordenadas de los semáforos sin duplicados.
         self.destinations = set() # coordenadas de los destinos sin duplicados. Agregamos self para que los destinos se guarden en el modelo durante toda la simulacion
+
 
         #Recorrer el mapa
         for row_index, row in enumerate(rows):
@@ -229,6 +233,7 @@ class CityModel(Model):
                     # Crea cada auto en la celda elegida y le da un ID de texto a partir de 1000 y un destino aleatorio
                     Car(self, cell=spawn_cell, unique_id=str(self.next_car_id), destination = destination)
                     self.next_car_id += 1 # el siguiente auto recibira el num que le siga
+                    self.spawned_cars += 1 # metrica de un auto generado mas
 
         positions_before = {  
             car: car.cell.coordinate  
@@ -242,10 +247,15 @@ class CityModel(Model):
             positions_before[car] == car.cell.coordinate  # Comprueba si el auto se quedó en su lugar.
             for car in self.agents if car in positions_before and car.arrival_step is None  # Solo considera viajes que siguen activos.
         )  
+
+        self.active_cars = self.spawned_cars - self.arrived_cars # autos que siguen en camino
         average = self.total_trip_steps / self.arrived_cars if self.arrived_cars else None  # Promedio vacío hasta la primera llegada.
         self.metrics.append({  # Guarda las tres métricas para el paso actual.
             "step": self.steps,  # Step actual
             "arrived_cars": self.arrived_cars,  # Total de llegadas
             "average_trip_steps": average,  # Duración media de los viajes que ya llegaron a su destino
             "stopped_cars": stopped_cars,  # Autos pendientes que no avanzaron
+            "recalculations": self.recalculations, # recalculos acumulados
+            "spawned_cars": self.spawned_cars, # autos generados
+            "active_cars": self.active_cars, # autos activos en la simulación
         })  
