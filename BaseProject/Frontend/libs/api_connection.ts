@@ -235,10 +235,13 @@ export async function update(
     scene: Scene,
     name: string,
     onMetrics?: (metrics: TrafficMetrics) => void,  // Permite actualizar el panel cuando el servidor envía métricas.
+    spawnInterval?: number,
 ) {
     try {
         // Send a request to the agent server to update the agent positions
-        let response = await fetch(agent_server_uri + "update");
+        const url = new URL("update", agent_server_uri);
+        if (spawnInterval !== undefined) url.searchParams.set("spawnInterval", String(spawnInterval));
+        const response = await fetch(url.toString());
 
         // Check if the response was successful
         if (response.ok) {

@@ -142,9 +142,13 @@ canvas {
   grid-area: main;
 }
 
+.lil-gui.lil-root.autoPlace,
+.metrics-panel {
+  right: 5vw;
+}
+
 .lil-gui.lil-root.autoPlace {
   top: 15vh;
-  right: 5vw;
   border: 3px solid #24372b;
   box-shadow: 4px 4px 0 #24372b;
 }
@@ -204,7 +208,6 @@ canvas {
     --arcade-paper: #fff4cb;
     --arcade-grass: #a8e36b;
     position: fixed;
-    right: 0.5rem;
     bottom: max(0.5rem, 4vh);
     z-index: 10;
     box-sizing: border-box;

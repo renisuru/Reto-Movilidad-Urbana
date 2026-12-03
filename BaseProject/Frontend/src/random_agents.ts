@@ -84,6 +84,7 @@ class APIConnectionScene extends Scene {
             z: 10,
         },
         updateDelay: 1000,
+        spawnInterval: 10,
     };
 
     // Duration of the animation in milliseconds
@@ -123,7 +124,8 @@ class APIConnectionScene extends Scene {
     loadCarModel(): void {  
         const loader = new ObjLoader();  
         loader.loadMtl(carMtl);  
-        const geometry = loader.loadObj(carObj);  
+        // Only these materials use the paint color assigned when the vehicle spawns.
+        const geometry = loader.loadObj(carObj, { body_top: 1, body_side: 0.86, body_shade: 0.68 });  // Keeps the top faces brighter than the sides.
         this.addObject(carGeometryName, 'color', geometry, [1, 1, 1, 1]);  
     }
 
@@ -295,6 +297,7 @@ class APIConnectionScene extends Scene {
             u_world: transforms,
             u_worldViewProjection: wvpMat,
             u_worldInverseTransform: normalMat,
+            u_vehiclePaint: object.color,  // Sends this vehicle instance's paint color to the shader.
             u_specularStrength: geometryName === carGeometryName ? 0.4 : 0,
             u_shininess: 24,
         }
@@ -376,7 +379,7 @@ class APIConnectionScene extends Scene {
             this.updatePending = true;  // Para no duplicados
             try {  
                 //this.interpolateAgents = (await update(this, 'cube', showTrafficMetrics)) === true;  // Actualiza el panel y espera las posiciones antes de interpolar.
-                this.interpolateAgents = (await update(this, carGeometryName, showTrafficMetrics)) === true;  // LÍNEA PRUEBA, en luagr de usar un cubo usas ya el modelo del carro
+                this.interpolateAgents = (await update(this, carGeometryName, showTrafficMetrics, this.settings.spawnInterval)) === true;
                 this.elapsed = 0;  // Reinicia el reloj, así el movimiento empieza desde la pos anterior
                 if (this.trafficLights?.length !== 0) await this.refreshTrafficLights();  //Semáforos se actualizan primero
             } finally {  
@@ -451,6 +454,7 @@ class APIConnectionScene extends Scene {
         const animFolder = gui.addFolder('Animation:')
 
         animFolder.add( this.settings, 'updateDelay', 0, 2000)
+        gui.addFolder('Tráfico').add(this.settings, 'spawnInterval', 1, 60, 1).name('Generar cada (pasos)');
     }
 }
 

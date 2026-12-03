@@ -40,6 +40,7 @@ interface AtrributeArray {
 export interface ObjArrays {
     a_position: AtrributeArray;
     a_color: AtrributeArray;
+    a_paintWeight?: AtrributeArray;  // Intensity of the vehicle's paint color at each vertex.
     a_normal: AtrributeArray;
     a_texCoord: AtrributeArray;
 }
@@ -60,7 +61,7 @@ export class ObjLoader {
      *  - arrays: structure that will be filled with the correspoinding data
      *       in the order required.
      */
-    parseFace(parts: string[], objData: ObjData, arrays: ObjArrays) {
+    parseFace(parts: string[], objData: ObjData, arrays: ObjArrays, paintWeight = 0) {  // Receives the paint weight for this face's material.
         // A face in OBJ looks like:  f 2164/65/2164 2172/76/2172 1725/77/1725
         // This represents a triangle, delimited by vertices 2164, 2172 and 1725.
         // The texture coordinates are 65, 76 and 77.
@@ -98,6 +99,7 @@ export class ObjLoader {
                     // Force a color for each vertex
                     arrays.a_color.data.push(0.4, 0.4, 0.4, 1);
                 }
+                arrays.a_paintWeight?.data.push(paintWeight);  // Stores the weight for each vertex of the face.
                 // This is not really necessary, but just in case
                 objData.faces.push({v: vert[0], t: vert[1], n: vert[2]});
             }
@@ -109,7 +111,7 @@ export class ObjLoader {
      * Return an object called arrays, with the arrays necessary to build a
      * Vertex Array Object (VAO) for WebGL.
      */
-    loadObj(objString: string): ObjArrays {
+    loadObj(objString: string, paintMaterials?: Readonly<Record<string, number>>): ObjArrays {  // Accepts an optional map of paintable materials.
 
         // Initialize a dummy item in the lists as index 0
         // This will make it easier to handle indices starting at 1 as used by OBJ
@@ -128,6 +130,9 @@ export class ObjLoader {
             a_texCoord: { numComponents: 2, data: [ ] }
         };
 
+        // The paint mask is optional. Other models keep their original materials.
+        if (paintMaterials) arrays.a_paintWeight = { numComponents: 1, data: [] };  // Stores one value per vertex.
+        let paintWeight = 0;  // Keeps the original color until a paintable material is selected.
         let partInfo: number[];
         const lines = objString.split('\n');
         lines.forEach(line => {
@@ -148,9 +153,10 @@ export class ObjLoader {
                     objData.textures.push(partInfo);
                     break;
                 case 'f':
-                    this.parseFace(parts, objData, arrays);
+                    this.parseFace(parts, objData, arrays, paintWeight);  // Uses the current material's weight for this face.
                     break;
                 case 'usemtl':
+                    paintWeight = paintMaterials?.[parts[1]] ?? 0;  // Looks up the material by name and defaults to zero.
                     // Check that the material is defined in the MTL file
                     if (Object.prototype.hasOwnProperty.call(this.materials, parts[1])) {
                         // Set the active material to asign it to any face read afterwards
