@@ -1,43 +1,103 @@
-# Original voxel traffic car. Flat diffuse colors for ObjLoader.
-newmtl chassis
-Kd 0.23 0.25 0.31
+# Sedan by Kenney, Car Kit 3.1 (CC0 1.0).
+# https://kenney.nl/assets/car-kit
+# Source archive: https://opengameart.org/content/car-kit
+# Adapted for the simulation: centered and scaled; texture colors converted to MTL.
 
-newmtl body_side
-Kd 0.87 0.25 0.13
+newmtl palette_404050
+Kd 0.250980 0.250980 0.313725
 
-newmtl body_top
-Kd 1.00 0.40 0.21
+newmtl palette_303040
+Kd 0.188235 0.188235 0.250980
 
-newmtl body_shade
-Kd 0.68 0.15 0.11
+newmtl palette_404040
+Kd 0.250980 0.250980 0.250980
 
-newmtl glass_side
-Kd 0.23 0.53 0.67
+newmtl palette_a0a0c0
+Kd 0.627451 0.627451 0.752941
 
-newmtl glass_front
-Kd 0.39 0.72 0.82
+newmtl palette_a0b0d0
+Kd 0.627451 0.690196 0.815686
 
-newmtl glass_shade
-Kd 0.17 0.39 0.52
+newmtl palette_90a0c0
+Kd 0.564706 0.627451 0.752941
 
-newmtl roof
-Kd 1.00 0.79 0.45
+newmtl palette_b0c0e0
+Kd 0.690196 0.752941 0.878431
 
-newmtl roof_side
-Kd 0.87 0.53 0.27
+newmtl palette_b0b0d0
+Kd 0.690196 0.690196 0.815686
 
-newmtl rubber
-Kd 0.12 0.14 0.18
+newmtl palette_b0b0e0
+Kd 0.690196 0.690196 0.878431
 
-newmtl hub
-Kd 0.52 0.61 0.65
+newmtl palette_9090b0
+Kd 0.564706 0.564706 0.690196
 
-newmtl bumper
-Kd 0.87 0.87 0.77
+newmtl palette_c0c0e0
+Kd 0.752941 0.752941 0.878431
 
-newmtl headlight
-Kd 1.00 0.91 0.50
+newmtl palette_8090a0
+Kd 0.501961 0.564706 0.627451
 
-newmtl taillight
-Kd 1.00 0.23 0.29
+newmtl palette_8090b0
+Kd 0.501961 0.564706 0.690196
 
+newmtl palette_8080a0
+Kd 0.501961 0.501961 0.627451
+
+newmtl palette_90a0b0
+Kd 0.564706 0.627451 0.690196
+
+newmtl palette_707080
+Kd 0.439216 0.439216 0.501961
+
+newmtl palette_607080
+Kd 0.376471 0.439216 0.501961
+
+newmtl palette_707090
+Kd 0.439216 0.439216 0.564706
+
+newmtl palette_606080
+Kd 0.376471 0.376471 0.501961
+
+newmtl palette_808090
+Kd 0.501961 0.501961 0.564706
+
+newmtl palette_708090
+Kd 0.439216 0.501961 0.564706
+
+newmtl body_paint
+Kd 0.909804 0.380392 0.278431
+
+newmtl palette_e0e0f0
+Kd 0.878431 0.878431 0.941176
+
+newmtl palette_d0d0e0
+Kd 0.815686 0.815686 0.878431
+
+newmtl palette_e0e0e0
+Kd 0.878431 0.878431 0.878431
+
+newmtl palette_f0f0f0
+Kd 0.941176 0.941176 0.941176
+
+newmtl palette_ffd030
+Kd 1.000000 0.815686 0.188235
+
+newmtl palette_ffe030
+Kd 1.000000 0.878431 0.188235
+
+newmtl palette_ffe040
+Kd 1.000000 0.878431 0.250980
+
+newmtl palette_e0f0ff
+Kd 0.878431 0.941176 1.000000
+
+newmtl palette_f0ffff
+Kd 0.941176 1.000000 1.000000
+
+newmtl palette_f0f0ff
+Kd 0.941176 0.941176 1.000000
+
+newmtl palette_e04040
+Kd 0.878431 0.250980 0.250980

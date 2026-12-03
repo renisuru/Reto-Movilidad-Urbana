@@ -125,8 +125,8 @@ class APIConnectionScene extends Scene {
     loadCarModel(): void {  
         const loader = new ObjLoader();  
         loader.loadMtl(carMtl);  
-        // Only these materials use the paint color assigned when the vehicle spawns.
-        const geometry = loader.loadObj(carObj, { body_top: 1, body_side: 0.86, body_shade: 0.68 });  // Keeps the top faces brighter than the sides.
+        // Apply the random vehicle color to Kenney's bodywork material.
+        const geometry = loader.loadObj(carObj, { body_paint: 1 });
         this.addObject(carGeometryName, 'color', geometry, [1, 1, 1, 1]);  
     }
 
