@@ -81,4 +81,5 @@ El script corre una simulación independiente de hasta 1000 pasos y guarda `heat
 
 `BaseProject/Backend` conserva el ejemplo **Random Agents** del curso. El reto usa `BaseProject/TrafficBackend`. El [README dentro de BaseProject](BaseProject/README.md#ejecutar-el-reto-con-docker-compose) explica cómo levantar Flask y Vite juntos con Docker Compose.
 
-El modelo de coche es **Sedan**, de [Kenney, Car Kit 3.1](https://kenney.nl/assets/car-kit), bajo licencia **CC0 1.0**. Adaptamos su escala y convertimos los colores de la textura a materiales MTL para el cargador del curso.
+- **Coche:** *Sedan* de [Car Kit](https://kenney.nl/assets/car-kit), de Kenney (CC0).
+- **Edificios:** *Voxel Buildings* de [mehrasaur](https://opengameart.org/node/86619), en OpenGameArt (CC0).
