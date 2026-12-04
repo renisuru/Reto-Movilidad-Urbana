@@ -32,6 +32,8 @@ npm run dev
 
 Abre [la simulación](http://localhost:5173/). Al cargar la página, el frontend inicializa una corrida nueva. En el panel de controles, **Generar cada (pasos)** ajusta cada cuántos pasos se intenta generar autos (de 1 a 60). **updateDelay** ajusta el intervalo visual entre actualizaciones en milisegundos.
 
+Para levantar backend y frontend juntos con Docker, consulta [Docker Compose](BaseProject/README.md#ejecutar-el-reto-con-docker-compose).
+
 ## Elegir un mapa
 
 El mapa predeterminado es `2025_base.txt`. El repositorio incluye los mapas de [2021 a 2025](BaseProject/TrafficBackend/city_files). Para usar otro, detén Flask con **Ctrl+C**, fija `CITY_MAP` en esa terminal y vuelve a iniciarlo. Recarga el frontend para iniciar la nueva corrida.
@@ -77,9 +79,7 @@ python heatmap.py
 
 El script corre una simulación independiente de hasta 1000 pasos y guarda `heatmap_<nombre-del-mapa>.png`. El color representa **ocupación acumulada**. Por ejemplo, un auto que permanece cinco pasos en una celda aporta cinco al conteo de esa celda. Consulta la [imagen de ejemplo de 2025](BaseProject/TrafficBackend/heatmap_2025_base.png).
 
-## Proyecto base y créditos
-
-`BaseProject/Backend` conserva el ejemplo **Random Agents** del curso. El reto usa `BaseProject/TrafficBackend`. El [README dentro de BaseProject](BaseProject/README.md#ejecutar-el-reto-con-docker-compose) explica cómo levantar Flask y Vite juntos con Docker Compose.
+## Créditos
 
 - **Coche:** *Sedan* de [Car Kit](https://kenney.nl/assets/car-kit), de Kenney (CC0).
 - **Edificios:** *Voxel Buildings* de [mehrasaur](https://opengameart.org/node/86619), en OpenGameArt (CC0).
